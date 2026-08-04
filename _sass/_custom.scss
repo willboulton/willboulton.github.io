@@ -1,0 +1,33 @@
+// ─── Color overrides ───────────────────────────────────────────────────────
+// Override the gem's purple/cyan defaults with dark green.
+// Edit these two blocks to tune light/dark mode independently.
+
+:root {
+  --global-theme-color: #065629;
+  --global-hover-color: #4d804d;
+  --global-hover-text-color: #ffffff;
+}
+
+html[data-theme="dark"] {
+  --global-theme-color: #00c25e;
+  --global-hover-color: #4d804d;
+  --global-hover-text-color: #ffffff;
+}
+
+// ─── Footer ────────────────────────────────────────────────────────────────
+footer {
+  display: none !important;
+}
+
+// ─── Customisation guide ───────────────────────────────────────────────────
+// Fonts: add a Google Fonts <link> to _includes/head_custom.liquid (create
+//   that file if it doesn't exist), then override here, e.g.:
+//   body { font-family: 'Lora', serif; }
+//   code { font-family: 'JetBrains Mono', monospace; }
+//
+// Layout width: the gem reads `max_width` from _config.yml.
+//   Set `max_width: 800px` (or whatever) there instead of touching CSS.
+//
+// To add more theme colours (blockquote borders, selection highlight, etc.),
+//   define them as CSS custom properties on :root / html[data-theme="dark"]
+//   above and reference them in other rules.
