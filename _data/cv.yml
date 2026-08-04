@@ -1,10 +1,10 @@
 cv:
   name: Will Boulton
   label: Bioinformatician
-  email: wboulton12@gmail.com
+  email: '<a href="mailto:wboulton12@gmail.com">wboulton12@gmail.com</a>'
   location: UK
   image: ""
-  summary: Bioinformatician working in metagenomics, phylogenetics, algal genetics, and microbial and numerical ecology.
+  summary: Bioinformatician working in metagenomics, microbial and numerical ecology, algal genetics, and phylogenetics.
 
   social_networks:
     - network: GitHub
@@ -12,19 +12,26 @@ cv:
 
   sections:
     Education:
-      - institution: # your institution
-        location: # location
-        area: # e.g. Computational Biology
+      - institution: University of Cambridge
+        location: Cambridge, UK
+        area: Mathematics
+        studyType: MMath
+        start_date: 2012
+        end_date: 2016
+        highlights: ["1st Class Honours", "Part III: Pure Mathematics"]
+      - institution: University of East Anglia
+        location: Norwich, UK
+        area: School of Computing Sciences
         studyType: PhD
-        start_date: # YYYY
-        end_date: # YYYY
+        start_date: 2021
+        end_date: 2025
         highlights: []
 
     Experience:
-      - company: # your organisation
-        position: # your position
-        location: # location
-        start_date: # YYYY
+      - company: Quadram Institute Bioscience
+        position: Postdoctoral Researcher
+        location: Norwich, UK
+        start_date: 2025
         highlights: []
 
     Skills:
@@ -35,15 +42,11 @@ cv:
       - name: Programming
         level: Expert
         icon: fa-solid fa-code
-        keywords: "Python, R, Haskell, Bash, Snakemake, Nextflow"
+        keywords: "Python, R, Bash, Snakemake, Nextflow, C++, Haskell"
       - name: Mathematics
         level: Expert
         icon: fa-solid fa-square-root-variable
         keywords: "Statistics, Linear Algebra, Probability, Category Theory"
-
-    Languages:
-      - name: English
-        summary: "Native speaker"
 
     Interests:
       - name: Computational Biology
