@@ -1,0 +1,518 @@
+<!DOCTYPE html> <html lang="en"> <head> <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"> <meta charset="utf-8"> <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"> <meta http-equiv="X-UA-Compatible" content="IE=edge"> <title> Systems Biology: Lecture 4 | Will Boulton </title> <meta name="author" content="Will Boulton"> <meta name="description" content="MIT 8.591J Systems Biology lecture notes, part 4."> <meta name="keywords" content="bioinformatics, metagenomics, algal genetics, computational biology, phylogenetics, microbial ecology, numerical ecology, mathematics and statistics, Python, Bash, C++, R, Linux, HPC, Nextflow, Snakemake"> <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; font-src 'self' data: https:; media-src 'self' https:; frame-src 'self' https:; connect-src 'self' https:;"> <style>
+  :root {
+    --max-content-width: 930px;
+  }
+</style> <link rel="stylesheet" href="/assets/css/tailwind.css?v=50c64c15cbb9fd1ce6056fdb8bcb4b62"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css" integrity="sha256-MVopmdyC2tYTiJ8wlktf0uh0v4NgT+vNdyVFepi7Q0c=" crossorigin="anonymous"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/academicons@1.9.5/css/academicons.min.css" integrity="sha256-SzrCOBJbGVFMahewkgjwnApaV2+av1DwMAA+/QGLyZw=" crossorigin="anonymous"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/scholar-icons@1.0.3/css/scholar-icons.css" integrity="sha256-VY3hHVj/hNX3fYG6wtbA6TcKJQl7+FthzGSyIB64klY=" crossorigin="anonymous"> <link defer rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:100,300,400,500,700|Material+Icons&amp;display=swap"> <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-github.css?v=591dab5a4e56573bf4ef7fd332894c99" media="" id="highlight_theme_light"> <link rel="shortcut icon" href="/assets/img/favicon.svg?v=b9938bb1e09f357c831089711e23be8d"> <link rel="stylesheet" href="/assets/css/main.css?v=e272beb2a356f3d9abedbe97e457f5c2"> <link rel="canonical" href="https://willboulton.github.io/blog/2019/systems-biology-4/"> <script src="/assets/js/theme.js?v=7af685e2ba20b37fef545c97b8064050"></script> <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-native.css?v=5847e5ed4a4568527aa6cfab446049ca" media="none" id="highlight_theme_dark"> <script>
+    initTheme();
+  </script> </head> <body class="fixed-top-nav "> <header> <nav id="navbar" class="navbar navbar-light navbar-expand-sm fixed-top" role="navigation"> <div class="container"> <a class="navbar-brand title font-weight-lighter" href="/"> <span class="font-weight-bold">Will</span> Boulton </a> <button class="navbar-toggler collapsed navbar-toggler-main" type="button" data-nav-toggle="navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation"> <span class="sr-only">Toggle navigation</span> <span class="icon-bar top-bar"></span> <span class="icon-bar middle-bar"></span> <span class="icon-bar bottom-bar"></span> </button> <div class="collapse navbar-collapse navbar-collapse-main" id="navbarNav"> <ul class="navbar-nav navbar-menu-list flex-nowrap"> <li class="nav-item "> <a class="nav-link" href="/">about </a> </li> <li class="nav-item active"> <a class="nav-link" href="/blog/">blog </a> </li> <li class="nav-item "> <a class="nav-link" href="/publications/">publications </a> </li> <li class="nav-item "> <a class="nav-link" href="/projects/">projects </a> </li> <li class="nav-item "> <a class="nav-link" href="/cv/">CV </a> </li> <li class="nav-item "> <a class="nav-link" href="/teaching/">teaching </a> </li> <li class="nav-item "> <a class="nav-link" href="/bookmarks/">bookmarks </a> </li> <li class="nav-item"> <button id="search-toggle" type="button" title="Search" aria-label="Open search"> <span class="nav-link">ctrl k <i class="fa-solid fa-magnifying-glass"></i></span> </button> </li> <li class="toggle-container"> <button id="light-toggle" type="button" title="Change theme" aria-label="Change color theme"> <i class="fa-half-sun-moon" id="light-toggle-system"></i> <i class="fa-solid fa-moon" id="light-toggle-dark"></i> <i class="fa-solid fa-sun" id="light-toggle-light"></i> </button> </li> </ul> </div> </div> </nav> <progress id="progress" value="0"> <div class="progress-container"> <span class="progress-bar"></span> </div> </progress> </header> <div class="container mt-5" role="main"> <div class="post"> <header class="post-header"> <h1 class="post-title">Systems Biology: Lecture 4</h1> <p class="post-meta"> Created on January 29, 2019 </p> <p class="post-tags"> <a href="/blog/2019"> <i class="fa-solid fa-calendar fa-sm"></i> 2019 </a>   ·   <a href="/blog/tag/biology"> <i class="fa-solid fa-hashtag fa-sm"></i> biology</a>   <a href="/blog/tag/systems-biology"> <i class="fa-solid fa-hashtag fa-sm"></i> systems-biology</a> </p> </header> <article class="post-content"> <div id="markdown-content"> <h1 id="systems-biology-lecture-4">Systems Biology Lecture 4</h1> <h2 id="oscillations--repressilators">Oscillations / Repressilators</h2> <h3 id="topics">Topics</h3> <ul> <li>Auto-repression - oscillates only with decay - aka negative autoregulation</li> <li>Repressilator - noisy oscillator</li> <li>Relaxation Oscillators (both robust and tunable)</li> </ul> <h3 id="negative-autoregulation">Negative Autoregulation</h3> <p>What do we like about oscillations? You can make clocks, and clocks are useful! Oscillations are also interesting from a dynamical standpoint. In real life, the circadian oscillator is a gene network which keeps track of the day-night cycle. People have even managed to produce circadian oscillations in vitro, using only proteins and genes and in abscence of any organism, which is very cool.</p> <p>Suppose we have a situation like the following:</p> <ol> <li> <p>\(\dot{p} = \frac{\alpha}{1+p^n} - p\) This is the simplest model we could write down to describe an autoregulatory loop - $P \dashv P$. Even without analysing this, we can already say that this will not have any oscillations, because the equation is of the form $\dot{p} = f(p)$, and this is single valued - for a single value of $p$, there is only one value of $\dot{p}$, and in any oscillatory regime, we must be able to get different values of $\dot{p}$ for a single value of $p$. It simply is not possible to get oscilations in this scenario.</p> </li> <li> <p>What about in 2 dimensions?</p> </li> </ol> \[\dot{m} = \frac{\alpha}{1+p^n} - m\] \[\dot{p} = -\beta(p - m)\] <p>mRNA is being autoregulated by a protein, but then the protein is being produced by the mRNA.</p> <p>Question: Would we expect that $\beta &lt; 1$ or $\beta &gt; 1$, given that proteins are typically much more stable than mRNA? The answer is that typically $\beta \ll 1$, as this (non-dimensional) parameter is just the ratio $\frac{\text{lifetime of mRNA}}{\text{lifetime of protein}}$. Note that the $(p-m)$ term can be factored because we are able to choose the unit of concentration for $m$, which will depend on the transcription rate and also on $K_d$, the dissociation constant (for $m$).</p> <p>Oscillations are possible in this two parameter space (though it turns out that there are no oscillations in this particular set of equations).</p> <p>Let’s let $f(m,p) = \frac{\alpha}{1+p^n} - m$, and $g(m,p) = -\beta(p - m)$. We are going to do some standard 1a fixed point analysis on the fixed points of this system. Solving;</p> <ul> <li>$m_0 = p_0$</li> <li>$p_0(1+p_0^n) = \alpha$</li> </ul> <p>at the fixed points $(m_0, p_0)$.</p> <p>One very important point is that trajectories cannot cross one another (this is analogous to the situation in 1d where the function needed to be single valued), and in two dimensions this is a very strict criterion. In fact, this is why you basically need 3 dimensions to get chaos. The Poincare-Bendixon criterion can be used in 2d, which tells us that there are no oscillations iff the fixed point is stable. If the fixed point is unstable, you get a stable limit cycle oscilation.</p> <p><strong>Plot a graph please!</strong></p> <p>Anyway, the long and short of this is that we get oscillations iff our fixed points are unstable. So let’s linearise around our fixed points.</p> <p>Define $\epsilon = m - m_0$, $\eta = p - p_0$. We get a linearised matrix equation:</p> <p>\(\begin{pmatrix} \dot{\epsilon} \\ \dot{\eta} \end{pmatrix} = \begin{pmatrix} -1 &amp; X \\ \beta &amp; -\beta \end{pmatrix}\begin{pmatrix} \epsilon \\ \eta \end{pmatrix}\),</p> <p>where $X = -\frac{n\alpha p_0^{n-1}}{(1 + p_0^n)^2}$.</p> <p>This is stable iff $\beta + X &gt; 0$, but by inspection this is always true - therefore there are no limit cycle oscillations.</p> <p>N.B. limit cycle oscillations are mathematically nice and quite different to what are called neutrally stable orbits, which are (in the linear case) oscillations with purely imaginary eigenvalues; these appear in the Lotka-Volterra model of predator-prey cycles and are less interesting because they are in some sense less robust in that small changes to the eigenvalues will push these into spirals or become unstable. Limit cycles are important in chaos and are ‘nice’.</p> <p>If you introduce an explicit delay, or just add more intermediate steps (for mRNA $\to$ something else $\to$ protein), then you can get oscillations just using negative autoregulation.</p> <h3 id="repressilator">Repressilator</h3> <ul> <li>$X \dashv Y \dashv Z \dashv X$</li> <li> <p>there’s a bit of abuse of notation, in some previous lectures we used this to mean that the repression was repressed - here we just mean three separate repression ‘equations’.</p> </li> <li>Elowitz created a system in vitro doing this, using GFP and IPTG to synchronise the starting signal. However, he found that due to noise there was a phase drift, and he got damped oscillations. This led him to look at the single cell level, and he found that they do indeed oscillate, but not very well. Only 40% of the cells were showing oscillations, and the period of oscillations was very noisy.</li> </ul> <p>We are going to analyse the ‘protein only’ symmetric version of the repressilator - because the full version uses a 6x6 matrix which is a bit unweildy.</p> <ol> <li> \[\dot{p_1} = -p_1 + \frac{\alpha}{1+p_3^n}\] </li> <li> \[\dot{p_2} = -p_2 + \frac{\alpha}{1+p_1^n}\] </li> <li> \[\dot{p_3} = -p_3 + \frac{\alpha}{1+p_2^n}\] </li> </ol> <p>The fixed points can be computed explicitly.</p> <p>There are three eigenvalues, and we get basically the same thing that we had before:</p> <p>\(\begin{pmatrix} \dot{\epsilon_1} \\ \dot{\epsilon_2} \\ \dot{\epsilon_3} \end{pmatrix} = \begin{pmatrix} -1 &amp; 0 &amp; X \\ X &amp; -1 &amp; 0 \\ 0 &amp; X &amp; -1 \end{pmatrix}\begin{pmatrix} \epsilon_1 \\ \epsilon_2 \\ \epsilon_3 \end{pmatrix}\).</p> <p>$X$ is the same $X$ as before. We need to find the eigenvalues of this matrix, we get from the characteristic equation that:</p> <table> <tbody> <tr> <td>\(-(1+\lambda)^3 + X^3 = 0\) and so if we <strong>plot this in the complex plane</strong>, we see that as long as $\frac{</td> <td>X</td> <td>}{2} &lt; 1$, all of the eigenvalues will have real part less than 0, and so the fixed point will be stable. Remembering the definition of $X$, we see that as long as $n \gtrsim 2, \alpha \gg 1$, we get oscillations.</td> </tr> </tbody> </table> </div> </article> <br> <hr> <br> <h2 class="text-3xl font-semibold mb-4 mt-12">Enjoy Reading This Article?</h2> <p class="mb-2">Here are some more articles you might like to read next:</p> <ul class="list-disc pl-7 my-3 space-y-2 marker:text-[var(--global-theme-color)]"> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2021/rdkit-install/">Installing RDKit from Source</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2021/tensorflow-gpu-setup/">Setting Up TensorFlow with CUDA on Ubuntu</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/ada-cluster/">How to Use the ADA HPC Cluster</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/wget-cheatsheet/">wget Cheatsheet</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/docker-notes/">Docker Notes</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/css-animations/">CSS Animations and Filters</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/lab-books/">My Lab Books</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/genomics-compression-2/">Genomics and Compression: Part 2</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/genomics-compression/">Genomics and Compression</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/bookmarks/">Bookmarks</a> </li> </ul> </div> </div> <footer class="fixed-bottom" role="contentinfo"> <div class="container mt-0"> © Copyright 2026 Will Boulton. </div> </footer> <script>
+  window.alFolio = {
+    compatBootstrap: false
+  };
+</script> <script src="/assets/js/nav-toggle.js?v=141bd79a73ebc0f0b6ea58e440ae79fc"></script> <script defer src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js" integrity="sha256-Nn1q/fx0H7SNLZMQ5Hw5JLaTRZp0yILA/FRexe19VdI=" crossorigin="anonymous"></script> <script defer src="https://cdn.jsdelivr.net/npm/imagesloaded@5.0.0/imagesloaded.pkgd.min.js" integrity="sha256-htrLFfZJ6v5udOG+3kNLINIKh2gvoKqwEhHYfTTMICc=" crossorigin="anonymous"></script> <script defer src="/assets/js/masonry.js?v=e49affc7bd2646f6acdad1dbe02c2359" type="text/javascript"></script> <script defer type="text/javascript" id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script> <script src="/assets/al_math/js/mathjax-setup.js"></script> <script src="/assets/js/tooltips-setup.js?v=fe487e99db6c43751e6e7bdb2d6a0611"></script> <script src="/assets/js/no_defer.js?v=53b1b1a645525975c963ce8bf8bfefcf"></script> <script defer src="/assets/js/common.js?v=87baac90f765f2f3362dcf6aaf312a8a"></script> <script defer src="/assets/js/copy_code.js?v=c8a01c11a92744d44b093fc3bda915df" type="text/javascript"></script> <script defer src="/assets/js/jupyter_new_tab.js?v=896d254890d9b47f0281f63bfccf0dee"></script> <script async src="https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js"></script> <script async src="https://badge.dimensions.ai/badge.js"></script> <script defer src="https://cdn.jsdelivr.net/npm/medium-zoom@1.1.0/dist/medium-zoom.min.js" integrity="sha256-ZgMyDAIYDYGxbcpJcfUnYwNevG/xi9OHKaR/8GK+jWc=" crossorigin="anonymous"></script> <script defer src="/assets/al_img_tools/js/zoom.js"></script> <script defer src="/assets/js/progress-bar.js?v=499464c5c63ced6cf7ad62509f1e2610" type="text/javascript"></script> <script src="https://cdn.jsdelivr.net/npm/vanilla-back-to-top@7.2.1/dist/vanilla-back-to-top.min.js" integrity="sha256-uMJJ3EoTyfRBoTbR+lrfu1uRQ87RZG8AR3cVNuQVeFg=" crossorigin="anonymous"></script> <script>
+    addBackToTop();
+  </script> <script type="module" src="/assets/al_search/js/search/ninja-keys.min.js"></script> <ninja-keys hidebreadcrumbs noautoloadmdicons placeholder="Type to start searching"></ninja-keys> <script src="/assets/al_search/js/search-setup.js"></script> <script>
+// get the ninja-keys element
+const ninja = document.querySelector('ninja-keys');
+
+// add the home and posts menu items
+ninja.data = [{
+    id: "nav-about",
+    title: "about",
+    section: "Navigation",
+    handler: () => {
+      window.location.href = "/";
+    },
+  },{id: "nav-blog",
+          title: "blog",
+          description: "",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/blog/";
+          },
+        },{id: "nav-publications",
+          title: "publications",
+          description: "My publications. See ORCID or Google Scholar - more up to date.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/publications/";
+          },
+        },{id: "nav-projects",
+          title: "projects",
+          description: "Here are a few projects that I&#39;ve worked on from time to time... or more likely are half-finished!",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/projects/";
+          },
+        },{id: "nav-cv",
+          title: "CV",
+          description: "Please get in touch by email if you are interested in my CV.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/cv/";
+          },
+        },{id: "nav-teaching",
+          title: "teaching",
+          description: "Resources for classes and training material.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/teaching/";
+          },
+        },{id: "nav-bookmarks",
+          title: "bookmarks",
+          description: "Books, blogs, and links worth returning to.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/bookmarks/";
+          },
+        },{id: "post-installing-rdkit-from-source",
+        
+          title: "Installing RDKit from Source",
+        
+        description: "How to install RDKit from source in a conda environment.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2021/rdkit-install/";
+          
+        },
+      },{id: "post-setting-up-tensorflow-with-cuda-on-ubuntu",
+        
+          title: "Setting Up TensorFlow with CUDA on Ubuntu",
+        
+        description: "Step-by-step: TensorFlow with GPU support on Ubuntu 20.04.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2021/tensorflow-gpu-setup/";
+          
+        },
+      },{id: "post-how-to-use-the-ada-hpc-cluster",
+        
+          title: "How to Use the ADA HPC Cluster",
+        
+        description: "Guide to using the ADA high-performance computing cluster at UEA.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/ada-cluster/";
+          
+        },
+      },{id: "post-wget-cheatsheet",
+        
+          title: "wget Cheatsheet",
+        
+        description: "Common wget patterns for downloading data in bioinformatics.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/wget-cheatsheet/";
+          
+        },
+      },{id: "post-docker-notes",
+        
+          title: "Docker Notes",
+        
+        description: "Practical notes on using Docker for reproducible scientific computing.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/docker-notes/";
+          
+        },
+      },{id: "post-css-animations-and-filters",
+        
+          title: "CSS Animations and Filters",
+        
+        description: "Experimenting with CSS animations and image filter effects.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/css-animations/";
+          
+        },
+      },{id: "post-my-lab-books",
+        
+          title: "My Lab Books",
+        
+        description: "How I keep computational lab books using Jupyter notebooks.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/lab-books/";
+          
+        },
+      },{id: "post-genomics-and-compression-part-2",
+        
+          title: "Genomics and Compression: Part 2",
+        
+        description: "Genomics compression continued.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/genomics-compression-2/";
+          
+        },
+      },{id: "post-genomics-and-compression",
+        
+          title: "Genomics and Compression",
+        
+        description: "Exploring the relationship between genomic sequences and data compression.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/genomics-compression/";
+          
+        },
+      },{id: "post-bookmarks",
+        
+          title: "Bookmarks",
+        
+        description: "A curated list of links I have found useful.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/bookmarks/";
+          
+        },
+      },{id: "post-the-secret-santa-problem",
+        
+          title: "The Secret Santa Problem",
+        
+        description: "How many ways can n people exchange gifts without anyone drawing themselves?",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/secret-santa/";
+          
+        },
+      },{id: "post-the-ising-model",
+        
+          title: "The Ising Model",
+        
+        description: "The Ising model of ferromagnetism using Monte Carlo simulation.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/ising-model/";
+          
+        },
+      },{id: "post-some-cellular-automata",
+        
+          title: "Some Cellular Automata",
+        
+        description: "Exploring cellular automata: rule 110, Conway&#39;s Game of Life, and beyond.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/cellular-automata/";
+          
+        },
+      },{id: "post-coalgebra-lecture-2",
+        
+          title: "Coalgebra: Lecture 2",
+        
+        description: "Coalgebra lecture notes, part 2.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/coalgebra-2/";
+          
+        },
+      },{id: "post-coalgebra-lecture-1",
+        
+          title: "Coalgebra: Lecture 1",
+        
+        description: "Introduction to coalgebra — the algebraic dual of algebra.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/coalgebra-1/";
+          
+        },
+      },{id: "post-systems-biology-lecture-8-stochastic-gene-expression",
+        
+          title: "Systems Biology: Lecture 8 — Stochastic Gene Expression",
+        
+        description: "Causes and consequences of stochastic gene expression.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-8/";
+          
+        },
+      },{id: "post-systems-biology-lecture-7",
+        
+          title: "Systems Biology: Lecture 7",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 7.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-7/";
+          
+        },
+      },{id: "post-systems-biology-lecture-6",
+        
+          title: "Systems Biology: Lecture 6",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 6.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-6/";
+          
+        },
+      },{id: "post-systems-biology-lecture-5",
+        
+          title: "Systems Biology: Lecture 5",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 5.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-5/";
+          
+        },
+      },{id: "post-systems-biology-lecture-4",
+        
+          title: "Systems Biology: Lecture 4",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 4.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-4/";
+          
+        },
+      },{id: "post-systems-biology-lecture-3",
+        
+          title: "Systems Biology: Lecture 3",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 3.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-3/";
+          
+        },
+      },{id: "post-systems-biology-lecture-2",
+        
+          title: "Systems Biology: Lecture 2",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 2.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-2/";
+          
+        },
+      },{id: "post-systems-biology-lecture-1-gene-networks",
+        
+          title: "Systems Biology: Lecture 1 — Gene Networks",
+        
+        description: "Gene regulatory networks, network motifs, and cellular decision-making.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-1/";
+          
+        },
+      },{id: "post-systems-biology-lecture-0-what-is-systems-biology",
+        
+          title: "Systems Biology: Lecture 0 — What is Systems Biology?",
+        
+        description: "Lecture notes from MIT 8.591J Systems Biology. Overview, gene regulation, toggle switches, and repressilators.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-0/";
+          
+        },
+      },{id: "post-how-i-made-my-original-site",
+        
+          title: "How I Made My Original Site",
+        
+        description: "Notes on building my original blog with Jupyter notebooks and Jinja2.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/how-i-made-this-site/";
+          
+        },
+      },{id: "post-partition-numbers-part-2",
+        
+          title: "Partition Numbers: Part 2",
+        
+        description: "Partition numbers continued — generating functions and Euler&#39;s theorem.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-2/";
+          
+        },
+      },{id: "post-partition-numbers-and-infinite-series-part-2",
+        
+          title: "Partition Numbers and Infinite Series - Part 2",
+        
+        description: "",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-series-2/";
+          
+        },
+      },{id: "post-partition-numbers-and-infinite-series-part-1",
+        
+          title: "Partition Numbers and Infinite Series - Part 1",
+        
+        description: "",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-series-1/";
+          
+        },
+      },{id: "post-partition-numbers-part-1",
+        
+          title: "Partition Numbers: Part 1",
+        
+        description: "Counting the ways to write a number as a sum of positive integers.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-1/";
+          
+        },
+      },{id: "projects-project-1",
+          title: 'project 1',
+          description: "with background image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/1_project/";
+            },},{id: "projects-project-2",
+          title: 'project 2',
+          description: "a project with a background image and giscus comments",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/2_project/";
+            },},{id: "projects-project-3-with-very-long-name",
+          title: 'project 3 with very long name',
+          description: "a project that redirects to another website",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/3_project/";
+            },},{id: "projects-project-4",
+          title: 'project 4',
+          description: "another without an image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/4_project/";
+            },},{id: "projects-project-5",
+          title: 'project 5',
+          description: "a project with a background image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/5_project/";
+            },},{id: "projects-project-6",
+          title: 'project 6',
+          description: "a project with no image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/6_project/";
+            },},{id: "projects-project-7",
+          title: 'project 7',
+          description: "with background image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/7_project/";
+            },},{id: "projects-project-8",
+          title: 'project 8',
+          description: "an other project with a background image and giscus comments",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/8_project/";
+            },},{id: "projects-project-9",
+          title: 'project 9',
+          description: "another project with an image 🎉",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/9_project/";
+            },},{id: "teachings-applied-statistics",
+          title: 'Applied Statistics',
+          description: "This is a UEA masters&#39; course on introductory applied statistics, for data scientists, social scientists, and anyone who needs an introduction into statistics for applied sciences.",
+          section: "Teachings",handler: () => {
+              window.location.href = "/teachings/applied-statistics/";
+            },},{id: "teachings-metagenomics-and-metabolomics",
+          title: 'Metagenomics and Metabolomics',
+          description: "This course introduces the principles and practice of integrated metagenomics and metabolomics analysis, using a real-world dataset as a case study. We ran this course as part of a larger course in the GIBA network.",
+          section: "Teachings",handler: () => {
+              window.location.href = "/teachings/metagenomics-and-metabolomics/";
+            },},{
+        id: 'social-cv',
+        title: 'CV',
+        section: 'Socials',
+        handler: () => {
+          window.open("/assets/pdf/cv.pdf", "_blank");
+        },
+      },{
+        id: 'social-email',
+        title: 'email',
+        section: 'Socials',
+        handler: () => {
+          window.open("mailto:%77%62%6F%75%6C%74%6F%6E%31%32@%67%6D%61%69%6C.%63%6F%6D", "_blank");
+        },
+      },{
+        id: 'social-orcid',
+        title: 'ORCID',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://orcid.org/0000-0002-8258-4673", "_blank");
+        },
+      },{
+        id: 'social-rss',
+        title: 'RSS Feed',
+        section: 'Socials',
+        handler: () => {
+          window.open("/feed.xml", "_blank");
+        },
+      },{
+        id: 'social-scholar',
+        title: 'Google Scholar',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://scholar.google.com/citations?user=7m7OpkoAAAAJ&hl=en", "_blank");
+        },
+      },{
+        id: 'social-github',
+        title: 'GitHub',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://github.com/willboulton", "_blank");
+        },
+      },{
+        id: 'social-linkedin',
+        title: 'LinkedIn',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://www.linkedin.com/in/will-boulton-047738229", "_blank");
+        },
+      },{
+      id: 'light-theme',
+      title: 'Change theme to light',
+      description: 'Change the theme of the site to Light',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("light");
+      },
+    },
+    {
+      id: 'dark-theme',
+      title: 'Change theme to dark',
+      description: 'Change the theme of the site to Dark',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("dark");
+      },
+    },
+    {
+      id: 'system-theme',
+      title: 'Use system default theme',
+      description: 'Change the theme of the site to System Default',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("system");
+      },
+    },];
+
+</script> <script src="/assets/al_search/js/shortcut-key.js"></script> </body> </html>

@@ -1,0 +1,1149 @@
+<!DOCTYPE html> <html lang="en"> <head> <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"> <meta charset="utf-8"> <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"> <meta http-equiv="X-UA-Compatible" content="IE=edge"> <title> Genomics and Compression | Will Boulton </title> <meta name="author" content="Will Boulton"> <meta name="description" content="Exploring the relationship between genomic sequences and data compression."> <meta name="keywords" content="bioinformatics, metagenomics, algal genetics, computational biology, phylogenetics, microbial ecology, numerical ecology, mathematics and statistics, Python, Bash, C++, R, Linux, HPC, Nextflow, Snakemake"> <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; font-src 'self' data: https:; media-src 'self' https:; frame-src 'self' https:; connect-src 'self' https:;"> <style>
+  :root {
+    --max-content-width: 930px;
+  }
+</style> <link rel="stylesheet" href="/assets/css/tailwind.css?v=50c64c15cbb9fd1ce6056fdb8bcb4b62"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css" integrity="sha256-MVopmdyC2tYTiJ8wlktf0uh0v4NgT+vNdyVFepi7Q0c=" crossorigin="anonymous"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/academicons@1.9.5/css/academicons.min.css" integrity="sha256-SzrCOBJbGVFMahewkgjwnApaV2+av1DwMAA+/QGLyZw=" crossorigin="anonymous"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/scholar-icons@1.0.3/css/scholar-icons.css" integrity="sha256-VY3hHVj/hNX3fYG6wtbA6TcKJQl7+FthzGSyIB64klY=" crossorigin="anonymous"> <link defer rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:100,300,400,500,700|Material+Icons&amp;display=swap"> <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-github.css?v=591dab5a4e56573bf4ef7fd332894c99" media="" id="highlight_theme_light"> <link rel="shortcut icon" href="/assets/img/favicon.svg?v=b9938bb1e09f357c831089711e23be8d"> <link rel="stylesheet" href="/assets/css/main.css?v=e272beb2a356f3d9abedbe97e457f5c2"> <link rel="canonical" href="https://willboulton.github.io/blog/2020/genomics-compression/"> <script src="/assets/js/theme.js?v=7af685e2ba20b37fef545c97b8064050"></script> <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-native.css?v=5847e5ed4a4568527aa6cfab446049ca" media="none" id="highlight_theme_dark"> <script>
+    initTheme();
+  </script> </head> <body class="fixed-top-nav "> <header> <nav id="navbar" class="navbar navbar-light navbar-expand-sm fixed-top" role="navigation"> <div class="container"> <a class="navbar-brand title font-weight-lighter" href="/"> <span class="font-weight-bold">Will</span> Boulton </a> <button class="navbar-toggler collapsed navbar-toggler-main" type="button" data-nav-toggle="navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation"> <span class="sr-only">Toggle navigation</span> <span class="icon-bar top-bar"></span> <span class="icon-bar middle-bar"></span> <span class="icon-bar bottom-bar"></span> </button> <div class="collapse navbar-collapse navbar-collapse-main" id="navbarNav"> <ul class="navbar-nav navbar-menu-list flex-nowrap"> <li class="nav-item "> <a class="nav-link" href="/">about </a> </li> <li class="nav-item active"> <a class="nav-link" href="/blog/">blog </a> </li> <li class="nav-item "> <a class="nav-link" href="/publications/">publications </a> </li> <li class="nav-item "> <a class="nav-link" href="/projects/">projects </a> </li> <li class="nav-item "> <a class="nav-link" href="/cv/">CV </a> </li> <li class="nav-item "> <a class="nav-link" href="/teaching/">teaching </a> </li> <li class="nav-item "> <a class="nav-link" href="/bookmarks/">bookmarks </a> </li> <li class="nav-item"> <button id="search-toggle" type="button" title="Search" aria-label="Open search"> <span class="nav-link">ctrl k <i class="fa-solid fa-magnifying-glass"></i></span> </button> </li> <li class="toggle-container"> <button id="light-toggle" type="button" title="Change theme" aria-label="Change color theme"> <i class="fa-half-sun-moon" id="light-toggle-system"></i> <i class="fa-solid fa-moon" id="light-toggle-dark"></i> <i class="fa-solid fa-sun" id="light-toggle-light"></i> </button> </li> </ul> </div> </div> </nav> <progress id="progress" value="0"> <div class="progress-container"> <span class="progress-bar"></span> </div> </progress> </header> <div class="container mt-5" role="main"> <div class="post"> <header class="post-header"> <h1 class="post-title">Genomics and Compression</h1> <p class="post-meta"> Created on March 01, 2020 </p> <p class="post-tags"> <a href="/blog/2020"> <i class="fa-solid fa-calendar fa-sm"></i> 2020 </a>   ·   <a href="/blog/tag/genomics"> <i class="fa-solid fa-hashtag fa-sm"></i> genomics</a>   <a href="/blog/tag/bioinformatics"> <i class="fa-solid fa-hashtag fa-sm"></i> bioinformatics</a>   <a href="/blog/tag/computing"> <i class="fa-solid fa-hashtag fa-sm"></i> computing</a> </p> </header> <article class="post-content"> <div id="markdown-content"> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">bisect</span>
+<span class="kn">from</span> <span class="n">itertools</span> <span class="kn">import</span> <span class="n">product</span>
+<span class="kn">from</span> <span class="n">functools</span> <span class="kn">import</span> <span class="nb">reduce</span>
+
+<span class="kn">from</span> <span class="n">bitstring</span> <span class="kn">import</span> <span class="n">BitStream</span><span class="p">,</span> <span class="n">BitArray</span>
+<span class="kn">import</span> <span class="n">matplotlib.pyplot</span> <span class="k">as</span> <span class="n">plt</span>
+<span class="kn">from</span> <span class="n">hmmlearn</span> <span class="kn">import</span> <span class="n">hmm</span>
+<span class="kn">import</span> <span class="n">numpy</span> <span class="k">as</span> <span class="n">np</span>
+<span class="kn">from</span> <span class="n">sklearn</span> <span class="kn">import</span> <span class="n">manifold</span>
+<span class="kn">import</span> <span class="n">genomics_compression_helpers</span> <span class="k">as</span> <span class="n">helpers</span>
+
+<span class="o">%</span><span class="n">matplotlib</span> <span class="n">inline</span>
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">naive_compression</span><span class="p">(</span><span class="n">genome</span><span class="p">):</span>
+    
+    <span class="n">d</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="sh">"</span><span class="s">A</span><span class="sh">"</span><span class="p">:</span><span class="nc">BitArray</span><span class="p">(</span><span class="sh">"</span><span class="s">0b00</span><span class="sh">"</span><span class="p">),</span>
+        <span class="sh">"</span><span class="s">G</span><span class="sh">"</span><span class="p">:</span><span class="nc">BitArray</span><span class="p">(</span><span class="sh">"</span><span class="s">0b01</span><span class="sh">"</span><span class="p">),</span>
+        <span class="sh">"</span><span class="s">C</span><span class="sh">"</span><span class="p">:</span><span class="nc">BitArray</span><span class="p">(</span><span class="sh">"</span><span class="s">0b10</span><span class="sh">"</span><span class="p">),</span>
+        <span class="sh">"</span><span class="s">T</span><span class="sh">"</span><span class="p">:</span><span class="nc">BitArray</span><span class="p">(</span><span class="sh">"</span><span class="s">0b11</span><span class="sh">"</span><span class="p">)</span>
+    <span class="p">}</span>
+    
+    <span class="n">bits</span> <span class="o">=</span> <span class="nc">BitArray</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="nf">len</span><span class="p">(</span><span class="n">genome</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">pos</span><span class="p">,</span> <span class="n">character</span> <span class="ow">in</span> <span class="nf">enumerate</span><span class="p">(</span><span class="n">genome</span><span class="p">):</span>
+        <span class="n">bits</span><span class="p">[</span><span class="mi">2</span><span class="o">*</span><span class="n">pos</span><span class="p">:</span><span class="mi">2</span><span class="o">*</span><span class="n">pos</span><span class="o">+</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">d</span><span class="p">[</span><span class="n">character</span><span class="p">]</span>
+    
+    <span class="k">return</span> <span class="n">bits</span>
+
+<span class="k">class</span> <span class="nc">Tree</span><span class="p">():</span>
+    
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span><span class="n">self</span><span class="p">,</span> <span class="n">left</span><span class="p">,</span> <span class="n">right</span><span class="p">):</span>
+        <span class="n">self</span><span class="p">.</span><span class="n">left</span> <span class="o">=</span> <span class="n">left</span>
+        <span class="n">self</span><span class="p">.</span><span class="n">right</span> <span class="o">=</span> <span class="n">right</span>
+
+    <span class="k">def</span> <span class="nf">__str__</span><span class="p">(</span><span class="n">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="sh">"</span><span class="s">(</span><span class="si">{</span><span class="nf">str</span><span class="p">(</span><span class="n">self</span><span class="p">.</span><span class="n">left</span><span class="p">)</span><span class="si">}</span><span class="s">, </span><span class="si">{</span><span class="nf">str</span><span class="p">(</span><span class="n">self</span><span class="p">.</span><span class="n">right</span><span class="p">)</span><span class="si">}</span><span class="s">)</span><span class="sh">"</span>
+
+<span class="k">def</span> <span class="nf">message_tree</span><span class="p">(</span><span class="n">message_probs_dictionary</span><span class="p">):</span>
+    
+    <span class="n">messages_as_list</span> <span class="o">=</span> <span class="nf">list</span><span class="p">(</span><span class="n">message_probs_dictionary</span><span class="p">.</span><span class="nf">items</span><span class="p">())</span>
+    <span class="n">messages_as_list</span><span class="p">.</span><span class="nf">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">messages</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">messages_as_list</span><span class="p">]</span>
+    <span class="n">message_probs</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">messages_as_list</span><span class="p">]</span>
+    
+    <span class="k">return</span> <span class="nf">message_tree_internal</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">message_probs</span><span class="p">)</span>
+
+
+<span class="k">def</span> <span class="nf">message_tree_internal</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">message_probs</span><span class="p">):</span>
+    
+    <span class="nf">while</span><span class="p">(</span><span class="nf">len</span><span class="p">(</span><span class="n">messages</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">):</span>
+        
+        <span class="n">leaves</span> <span class="o">=</span> <span class="nc">Tree</span><span class="p">(</span><span class="n">messages</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">messages</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+        <span class="n">leaf_prob</span> <span class="o">=</span> <span class="n">message_probs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">message_probs</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">new_index</span> <span class="o">=</span> <span class="n">bisect</span><span class="p">.</span><span class="nf">bisect_right</span><span class="p">(</span><span class="n">message_probs</span><span class="p">[</span><span class="mi">2</span><span class="p">:],</span> <span class="n">leaf_prob</span><span class="p">)</span>
+        <span class="n">messages</span> <span class="o">=</span> <span class="n">messages</span><span class="p">[</span><span class="mi">2</span><span class="p">:]</span>
+        <span class="n">messages</span><span class="p">.</span><span class="nf">insert</span><span class="p">(</span><span class="n">new_index</span><span class="p">,</span> <span class="n">leaves</span><span class="p">)</span>
+        <span class="n">message_probs</span> <span class="o">=</span> <span class="n">message_probs</span><span class="p">[</span><span class="mi">2</span><span class="p">:]</span>
+        <span class="n">message_probs</span><span class="p">.</span><span class="nf">insert</span><span class="p">(</span><span class="n">new_index</span><span class="p">,</span> <span class="n">leaf_prob</span><span class="p">)</span>
+        
+    <span class="k">return</span> <span class="n">messages</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    
+<span class="c1"># python is terrible at doing high-depth recursion but this function 
+# should only go to a depth of log(n) and therefore should be ok.
+</span><span class="k">def</span> <span class="nf">tree_to_encoding</span><span class="p">(</span><span class="n">message_tree</span><span class="p">):</span>
+    <span class="n">coding_dict</span> <span class="o">=</span> <span class="p">{}</span>
+    
+    <span class="k">if</span> <span class="nf">isinstance</span><span class="p">(</span><span class="n">message_tree</span><span class="p">,</span> <span class="n">Tree</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nf">tree_to_encoding</span><span class="p">(</span><span class="n">message_tree</span><span class="p">.</span><span class="n">left</span><span class="p">).</span><span class="nf">items</span><span class="p">():</span>
+            <span class="n">v</span><span class="p">.</span><span class="nf">insert</span><span class="p">(</span><span class="sh">"</span><span class="s">0b0</span><span class="sh">"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+            <span class="n">coding_dict</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
+        
+        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nf">tree_to_encoding</span><span class="p">(</span><span class="n">message_tree</span><span class="p">.</span><span class="n">right</span><span class="p">).</span><span class="nf">items</span><span class="p">():</span>
+            <span class="n">v</span><span class="p">.</span><span class="nf">insert</span><span class="p">(</span><span class="sh">"</span><span class="s">0b1</span><span class="sh">"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+            <span class="n">coding_dict</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
+    
+        <span class="k">return</span> <span class="n">coding_dict</span>
+    
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="n">message_tree</span><span class="p">:</span> <span class="nc">BitArray</span><span class="p">()}</span>
+    
+
+<span class="k">def</span> <span class="nf">compute_huffman_code</span><span class="p">(</span><span class="n">message_probs</span><span class="p">):</span>
+    <span class="sh">"""</span><span class="s">
+    The input is a dictionary of messages, and their relative probabilities (which must add to 1). 
+    The output is a dictionary of each message and it</span><span class="sh">'</span><span class="s">s new codeword (a bytestring) in the Huffman encoding. 
+    </span><span class="sh">"""</span>
+    
+    <span class="k">return</span> <span class="nf">tree_to_encoding</span><span class="p">(</span><span class="nf">message_tree</span><span class="p">(</span><span class="n">message_probs</span><span class="p">))</span>
+
+
+<span class="k">def</span> <span class="nf">expected_compression</span><span class="p">(</span><span class="n">message_probs</span><span class="p">,</span> <span class="n">message_encoding</span><span class="p">):</span>
+    <span class="sh">"""</span><span class="s">
+    It is implicit that the messages are strings from the alphabet {A, C, G, T} so each symbol occupies 2 bits. 
+    </span><span class="sh">"""</span>
+    
+    <span class="n">expected_original_size</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="nf">sum</span><span class="p">([</span><span class="nf">len</span><span class="p">(</span><span class="n">m</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">*</span> <span class="n">m</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">message_probs</span><span class="p">.</span><span class="nf">items</span><span class="p">()])</span>
+    
+    <span class="n">expected_compressed_size</span> <span class="o">=</span> <span class="nf">sum</span><span class="p">([</span><span class="nf">len</span><span class="p">(</span><span class="n">message_encoding</span><span class="p">[</span><span class="n">k</span><span class="p">])</span> <span class="o">*</span> <span class="n">message_probs</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">message_encoding</span><span class="p">.</span><span class="nf">keys</span><span class="p">()])</span>
+    
+    <span class="k">return</span> <span class="n">expected_compressed_size</span><span class="o">/</span><span class="n">expected_original_size</span>
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">with</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">/home/will/Desktop/projects/genomics-1/data/sar-cov-2/txtfiles/LC528232.txt</span><span class="sh">"</span><span class="p">)</span> <span class="k">as</span> <span class="n">fh</span><span class="p">:</span>
+    <span class="n">genome</span> <span class="o">=</span> <span class="sh">""</span>
+    <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="n">fh</span><span class="p">:</span>
+        <span class="n">genome</span> <span class="o">+=</span> <span class="n">l</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+    
+    <span class="n">genome</span> <span class="o">=</span> <span class="n">genome</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">alphabet</span> <span class="o">=</span> <span class="sh">"</span><span class="s">AGCT</span><span class="sh">"</span>
+
+<span class="n">N</span> <span class="o">=</span> <span class="mi">3</span>
+<span class="n">countn</span> <span class="o">=</span> <span class="p">{</span><span class="nf">reduce</span><span class="p">(</span><span class="k">lambda</span> <span class="n">s</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="n">s</span><span class="o">+</span><span class="n">t</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span> <span class="p">:</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="nf">product</span><span class="p">(</span><span class="n">alphabet</span><span class="p">,</span> <span class="n">repeat</span><span class="o">=</span><span class="n">N</span><span class="p">)}</span>
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="nb">buffer</span> <span class="o">=</span> <span class="sh">""</span>
+<span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">genome</span><span class="p">:</span>
+    <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="nb">buffer</span> <span class="o">+=</span> <span class="n">x</span>
+    
+    <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;=</span> <span class="n">N</span><span class="p">:</span>
+        <span class="k">continue</span>
+        
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">buffer</span> <span class="o">=</span> <span class="nb">buffer</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
+        <span class="k">if</span> <span class="nb">buffer</span> <span class="ow">in</span> <span class="n">countn</span><span class="p">:</span>
+            <span class="n">countn</span><span class="p">[</span><span class="nb">buffer</span><span class="p">]</span> <span class="o">+=</span><span class="mi">1</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">countn</span><span class="p">[</span><span class="nb">buffer</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
+
+<span class="n">l</span> <span class="o">=</span> <span class="nf">len</span><span class="p">(</span><span class="n">genome</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">countn</span><span class="p">:</span>
+    <span class="n">countn</span><span class="p">[</span><span class="n">x</span><span class="p">]</span><span class="o">/=</span> <span class="n">N</span><span class="o">*</span><span class="n">l</span>
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">countn</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>{'AAA': 0.010077700857273447,
+ 'AAG': 0.006454633624293502,
+ 'AAC': 0.006855957994715896,
+ 'AAT': 0.00852814287147587,
+ 'AGA': 0.006744479002931897,
+ 'AGG': 0.0036565109305151445,
+ 'AGC': 0.003355517652698349,
+ 'AGT': 0.005674280681805513,
+ 'ACA': 0.009018650435325463,
+ 'ACG': 0.0018282554652575723,
+ 'ACC': 0.004180462191899936,
+ 'ACT': 0.007513684046241486,
+ 'ATA': 0.00523951261384792,
+ 'ATG': 0.008093374803518277,
+ 'ATC': 0.0037902857206559425,
+ 'ATT': 0.008639621863259868,
+ 'GAA': 0.005975273959622309,
+ 'GAG': 0.00331092605598475,
+ 'GAC': 0.0037902857206559425,
+ 'GAT': 0.0049050756384959255,
+ 'GGA': 0.0031437075683087524,
+ 'GGG': 0.0014938184899055773,
+ 'GGC': 0.0024859815167831622,
+ 'GGT': 0.005049998327815123,
+ 'GCA': 0.004147018494364737,
+ 'GCG': 0.000981015127699185,
+ 'GCC': 0.0020846571463607683,
+ 'GCT': 0.005819203371124712,
+ 'GTA': 0.005228364714669521,
+ 'GTG': 0.0061647882456551065,
+ 'GTC': 0.0029987848789895543,
+ 'GTT': 0.007792381525701482,
+ 'CAA': 0.00783697312241508,
+ 'CAG': 0.004882779840139126,
+ 'CAC': 0.005116885722885522,
+ 'CAT': 0.005395583202345518,
+ 'CGA': 0.001059050421947984,
+ 'CGG': 0.0008472403375583871,
+ 'CGC': 0.0010813462203047835,
+ 'CGT': 0.001906290759506371,
+ 'CCA': 0.00394635630915354,
+ 'CCG': 0.0008249445392015874,
+ 'CCC': 0.0012931563046943804,
+ 'CCT': 0.003823729418191142,
+ 'CTA': 0.006253971439082305,
+ 'CTG': 0.005518210093307916,
+ 'CTC': 0.0032105949633791514,
+ 'CTT': 0.008227149593659075,
+ 'TAA': 0.008026487408447879,
+ 'TAG': 0.004782448747533527,
+ 'TAC': 0.006777922700467097,
+ 'TAT': 0.0069339932889646945,
+ 'TGA': 0.007034324381570293,
+ 'TGG': 0.006175936144833506,
+ 'TGC': 0.0060979008505847076,
+ 'TGT': 0.009553749595888655,
+ 'TCA': 0.006120196648941507,
+ 'TCG': 0.0012597126071591809,
+ 'TCC': 0.0023299109282855644,
+ 'TCT': 0.006053309253871108,
+ 'TTA': 0.009799003377813451,
+ 'TTG': 0.009096685729574262,
+ 'TTC': 0.005763463875232713,
+ 'TTT': 0.01124823027100543}
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">code</span> <span class="o">=</span> <span class="nf">compute_huffman_code</span><span class="p">(</span><span class="n">countn</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nf">expected_compression</span><span class="p">(</span><span class="n">countn</span><span class="p">,</span> <span class="n">code</span><span class="p">)</span>
+<span class="c1"># this is a bit rubbish
+</span></code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>0.9715644301737018
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">plt</span><span class="p">.</span><span class="nf">figure</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">24</span><span class="p">,</span> <span class="mi">24</span><span class="p">))</span>
+<span class="n">messages_as_list</span> <span class="o">=</span> <span class="nf">list</span><span class="p">(</span><span class="n">countn</span><span class="p">.</span><span class="nf">items</span><span class="p">())</span>
+<span class="n">messages_as_list</span><span class="p">.</span><span class="nf">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+<span class="n">messages</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">messages_as_list</span><span class="p">]</span>
+<span class="n">message_probs</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">messages_as_list</span><span class="p">]</span>
+<span class="k">def</span> <span class="nf">cfn</span><span class="p">(</span><span class="n">string</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">string</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="sh">"</span><span class="s">A</span><span class="sh">"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sh">"</span><span class="s">r</span><span class="sh">"</span>
+    <span class="k">if</span> <span class="n">string</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="sh">"</span><span class="s">C</span><span class="sh">"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sh">"</span><span class="s">b</span><span class="sh">"</span>
+    <span class="k">if</span> <span class="n">string</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="sh">"</span><span class="s">G</span><span class="sh">"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sh">"</span><span class="s">g</span><span class="sh">"</span>
+    <span class="k">if</span> <span class="n">string</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="sh">"</span><span class="s">T</span><span class="sh">"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sh">"</span><span class="s">orange</span><span class="sh">"</span>
+<span class="n">colour_list</span> <span class="o">=</span> <span class="p">[</span><span class="nf">cfn</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">messages_as_list</span><span class="p">]</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">bar</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">message_probs</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">colour_list</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>&lt;BarContainer object of 64 artists&gt;
+</code></pre></div></div> <p><img src="/assets/img/posts/genomics-compression/img_000.png" alt=""></p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">Cs</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span><span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span><span class="n">v</span> <span class="ow">in</span> <span class="n">countn</span><span class="p">.</span><span class="nf">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="sh">"</span><span class="s">C</span><span class="sh">"</span><span class="p">}</span>
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">c</span> <span class="o">=</span> <span class="nf">compute_huffman_code</span><span class="p">(</span><span class="n">Cs</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nf">expected_compression</span><span class="p">(</span><span class="n">Cs</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>0.9305353241077934
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">messages_as_list</span><span class="p">[</span><span class="o">-</span><span class="mi">10</span><span class="p">:]</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>[('ATG', 0.008093374803518277),
+ ('CTT', 0.008227149593659075),
+ ('AAT', 0.00852814287147587),
+ ('ATT', 0.008639621863259868),
+ ('ACA', 0.009018650435325463),
+ ('TTG', 0.009096685729574262),
+ ('TGT', 0.009553749595888655),
+ ('TTA', 0.009799003377813451),
+ ('AAA', 0.010077700857273447),
+ ('TTT', 0.01124823027100543)]
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nf">sum</span><span class="p">([</span><span class="n">f</span><span class="o">*</span><span class="n">np</span><span class="p">.</span><span class="nf">log2</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">countn</span><span class="p">.</span><span class="nf">values</span><span class="p">()])</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>-2.4616766760021025
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nf">len</span><span class="p">(</span><span class="n">genome</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>29901
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="mi">2</span> <span class="o">**</span> <span class="mi">16</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>65536
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="sh">""</span><span class="p">.</span><span class="nf">join</span><span class="p">([</span><span class="sh">"</span><span class="s">1</span><span class="sh">"</span> <span class="k">if</span> <span class="n">x</span> <span class="o">==</span> <span class="sh">"</span><span class="s">A</span><span class="sh">"</span> <span class="ow">or</span> <span class="n">x</span> <span class="o">==</span> <span class="sh">"</span><span class="s">T</span><span class="sh">"</span> <span class="k">else</span> <span class="sh">"</span><span class="s">0</span><span class="sh">"</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">genome</span><span class="p">[</span><span class="mi">2</span><span class="p">::</span><span class="mi">3</span><span class="p">]])</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>'0111111001100110011111010011010101001100101111111011100010010000010100000000011011010010111011001111011110101111011110010101111101001111100001111110110111101111100100000101111111011101110000101011101101101010111101101100001010011101110111001011111110101100010011101110001001111110001010110111110000100001011111110100110001111110010100110111100111110111101101001111011011101100111111101100100110100011011101001110110010001001111000110001110110000001101101111100001101100110101111100110110100001010001101100111001010000011001100110100101111111111111111111011111111011100100000011101101111011111100011110101011000110111011001101001000110011000110011010111100101110101101011101110011001111110110001111001010111001111110111011111110111101001111110000011100111000111110110111111111010010111000111011101011010101101011001100111011001111111010100111011111100111011100010110011000101101111111101110010011110110101100000110101101111101101110111110111111110001011100111110011010111011010111001011111001001111110011110011100110011111101011111100011110011111010111000000110111111101111011010111001111000110111110111111001110111101001111011111110111110111100111100111111000100011100110111101111001001110000110011101101111001111011111110011111111111001100011001011010101101001111011111111111001111101111111101101111101101010011101111111100111100011101110111111111101110100011011110111110011101111101100111001100000111010101100111100100101101011101011110100111100110111111100100110111010110011101011010110011011101111101111000111100100100111011111101101010110101111100011001110001010001010011011000010011111101010001110010010011011111001101110010001111011101111101101011001111001111111011111010101110001110011011101101101011110111010110111110010011001100111011011011101001100111011000110111111111000111011000001001100111010110101101101010111110111001011111010001110011011011110010111111011100000110011111110011110000011111100100001100111001111100110110110011010011100101111111010001101011110110011101111111111011011011110110101001111111011111011111100111000011110110111011101111110001110011111011011110011001101000100100010110010111110110101111001111010111111001111111011100111011111001101110111010111001111001011101110011011010010100110100101011010111111000011100011010011101110111110010000100110010001011011010110110011111001101111111011110101001110000101110110100100010101110011010010000100010100110110100110111010011011001011010110111100111110100111111011011110100110111111110010011011111001111010111111001000011011010000110001110100011110100101011110101101010000011011100110111100110011001111010111001111111001101101010111111110011010010111111101010110001000111011101011111101101101001101111101110100011101111101100010110111011111001100001011101110111110111011011110010011111011111110001100011000011101101011101101111110101110111000011111011100000011111100110110011111011111110111111001111100111101101100111011011001001100010010111011100101000010111000110011001101110010001100010111111001100101101000111110110000011001001111000101010110111100101101001001111100111101011100101100110110010001001001010000001111111001001100110111101110011101001110001100011011100101111010001011011101101111101011010011011001101111110111011101101110111100110101010111010011110110111100111101010011100100111111111110011110101110110111111110001100010100001101011110100011111001001000111001011010001110011110000001101011111100011100011111011111110101111111001111011010111011111110010100111110110010101100110000011100100110110011100000101111110101011111110001100011101110011101001000010010111100110011101001110100011111110111111010111111100100100101111000111111101100011000111111001111010001011001100110011011101100111111001001111111101101010110100101111111101101111001001011111110000110110011111001001111101110001111111000011110000100111110111111101011101010011101001100110011110001111011100111100101101111101101100011011011101101010111111001110111010110011011011111111010010011100110110111000111101111101100011001011111111101100101111101101110110011111101111110001101001100100100100011011101010101111111110111010111010011011111011010111110001110011000110111011011111011111110010010111101000011111101110111001000101000101111111010111110110111001100011100100100111111110010101100000001000011101011100100011101101111110001010100001101110000110100100111111111011111001110010001011001001100100110100101100101111100001010101111001000010101001011111010000001100011110101010111011111000001101010111010010010101000011101011100101011101011110111000101111010011000111111111011111100110011011111011101010100111111111101111111100101110100111111111110101000111011111110111111010111111101100011111011110100011111011011111011001111111101111110110011011011001111111111111010111000011110111010110101001011100010011010111110101001111010101010111011110110011111111011111111111111100010111111011011011111011101110110011111111110100111111101111110101110100101101010101111111100011011111001100111111101101111111111100111011011110100000101111111110101111111011011111011111100111110110101110111001110101110011011111011100111111111101011100001111111110101010111111100100111001111101110110010101111101111011000101111111110111101111111110111100011111111110110101001110111010111111010101010110111010010101110101011111110101001011111101110111110101011111111011110111011110011011111010001111101111111011000111111011111110011101100110110111011100100111011110110101101101001011010110111101101111111011110111101001011111110011101101111110110111011100111111110111101111111111111111011110111111100111110111001111001111100111001110111111111001011111101111111110111011111111011111100011110111111011111011111111001111101111111011001111101011010110110111111011010111001111110111110110001110101110110111111001111011111111111111101111010111110101111110100111110111110011110110101111001001001111111010110011111101101110111110000111011111110101101111011111011110110110110011111110011100111011101101110111111101110101011111111110011101010110111101111011111101111011010111011000111111111010111111111101111101010111101110011011011111110110110000111001001110111111010010001111111110100100011111111101111011111110111111111111111110111111011111100111001111011011011101101111010101101011010011001101111000111111101010111011010111111100110101111101111011001101110111111111110010111000011011001111111111001101110110011111111010111001101111011111111000111011101111111101110111010111101101010111111011111011011010011111010111111001111111111111111101010111011111101111111101101111011111011111100101011100001101000101111110000111110111101111110101111011111101101101111111110111111111111101010001111100110110100111110000011111111111111101010011110111101011111111110111101111111111111111111011111110111110111001110111110111111011011111111001101110111101101101111010011011111111011111101111111011111111111001111010111011111010111111111111111101111111010101101111110101110111110111111100101110111010110111010111111111111010010111110111101111110110111111111111111111111000101001011111010111111011111111111101011110001011111111011011010110111101111100110111110111110001001001011110101111111111111011011111100111011001111100101111001110111011110111111011011111111111111001111111111001001111111101100101110000110001010100011101111000111001111101101100110111000100101110110111011100011011100011000110101011111100111111011110110110111111110011011011000110011110101111110110111110111111110111110110011110110101001101111010111001101101100110001000000000001110111000111111110010101100110101010011010111011100110110010110101101100101111000100110010101010101101111000100110101000111110101110101110011101100010011011111101110001100101111011001111110110101110110110011110000001011011011011010110010101101011110111110000100011001111110111111010000110101111101111001101001010101011111100001001011000010011101111111001101011011100000110000111100000110011111011011010001000110101000000010010110101010011010101101010011010100111010101001100111001001001111110010011100100101111110111101111111000111100111011101001001001111111111010100111110101011000111001111010110011011110110001100010000010000011101011101011010101111111111101111001011110100000010111111111010110111110011001001111110011111011111011000110110110111100011000011000110101101010111001011110101000101111110110011111000001011010110010111010010110101111011100110110010111101111011101101110111111111111000111101100110011111111101111011111011111110111111100011010110011011110111001000000110000000001111110101110111110101101010100111111001110011111111011101011010101011101111111001010100101011100011011000000111101010011101101101111100000110111110010100101010111110011100111100111101111111011111011111111000111111101111101111010011010000111011011111100000111110111101101001101111110111111000110010111110011001010101101111011111100100111100110110100001110011111110101111101111111100100111101010111101001101110000110000110010101011110001010111111111111101011001101100000111111100101010100011101111011101001011111100111001000001101100001000100010000001000000010110001011001101011111001000000101001101110111111001111011010001011001101010111101111100111101011100100111111011101111111101100111000111100101101110110010111111111111011110001111111110111010101111111100110010110111111000110111110111111101101111001011011100111011111101001001110111111000000101100111111001101111000100011101110000100000101011111111000111001101100000111010110101110111011111000110100001111001101000000101111110110110011101000101000010000111010000001100010101100001001011011111100010101101000111101100000010001011111000011111000010010100111011010010011001111000100110011111010001010110100000010000000000100010000000000000100100100101111101111101100101111010101100010011001100001011101010000011010110111110100111100110110000001101001011100000010100011111110111111111111110110100010111111101101010101111101011000111110111110100010010101011001101111101010110111001100111011111111101101101111001100001000000100011001100001111010111111110001110110101111111110'
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">genomepk</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">array</span><span class="p">([</span><span class="mi">1</span> <span class="k">if</span> <span class="n">x</span> <span class="o">==</span> <span class="sh">"</span><span class="s">T</span><span class="sh">"</span> <span class="ow">or</span> <span class="n">x</span> <span class="o">==</span> <span class="sh">"</span><span class="s">A</span><span class="sh">"</span> <span class="k">else</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">genome</span><span class="p">])</span>
+<span class="c1">#genomepk = np.array([1 if (x % 3) == 0 else 0 for x in range(len(genome))])
+</span><span class="nf">print</span><span class="p">(</span><span class="nf">len</span><span class="p">(</span><span class="n">genomepk</span><span class="p">),</span> <span class="nf">len</span><span class="p">(</span><span class="n">genome</span><span class="p">))</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>29901 29901
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">plt</span><span class="p">.</span><span class="nf">ylim</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1000</span><span class="p">)</span>
+<span class="c1">#plt.xlim(0, 30000)
+</span><span class="n">plt</span><span class="p">.</span><span class="nf">plot</span><span class="p">(</span><span class="n">np</span><span class="p">.</span><span class="nf">abs</span><span class="p">(</span><span class="n">np</span><span class="p">.</span><span class="n">fft</span><span class="p">.</span><span class="nf">fft</span><span class="p">(</span><span class="n">genomepk</span><span class="p">)),</span> <span class="n">color</span><span class="o">=</span><span class="sh">"</span><span class="s">r</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>[&lt;matplotlib.lines.Line2D at 0x7f764406f880&gt;]
+</code></pre></div></div> <p><img src="/assets/img/posts/genomics-compression/img_001.png" alt=""></p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">np</span><span class="p">.</span><span class="nf">mean</span><span class="p">(</span><span class="n">genomepk</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>0.6201799270927394
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">styphi</span> <span class="o">=</span> <span class="sh">"""</span><span class="s">tctttctcaacccacatggcggtcggcaggatcagatcagcagacagcgcgctcaccgtc
+gggtaaggatcggagacaatgataaagttacgcggatcgcgccagcccggcatccgatct
+tcattgatgttcggcccggcctgcatattgttattacacattacccagtagacgttcagc
+ttgccgtctttcaacgcgcgatcctgcgccaccgcatgtaaacccacttttgccgggata
+gtgccagcggggatctgccagtgtttttcgcagatatcacggtgtttttcgttcgtcacg
+accatgtctgcgggcagacggtgtgagaaggttcccacttcacgcgccgtaccgcaggcg
+gaaggctggccggtcagcgagaaaggaccgcagccaggctgggagatttttccggtcagc
+agatggaggttgtaaaccaggttattcgcccacacgccgcgggtatgctggttaaaaccc
+atcgtccagtaagagatcacgcgcttattcggatcggcgtagagctgtgccaactgttcc
+agttgatctttcggcacgccggtcatttcagcagtcttgtccaacgtatattccgccacg
+aaggctttatactcgtcgaagctcatcggctcggaagcgtcggagcccggattcttcgcc
+gctttttccagcgggtgcgtcgggcgtaagccgtagccgatatccgtcgcccctttacgc
+agattcacatgctttgtgaagaaatcctgatttaccgcgttgttctgaataatgtaattc
+gcgatatagttaaggatcaccagatcgctttgcggggtaaagacaataccgttgtccgcc
+agctcaaagctacggtgctggaaggtggagaggacagcaactttcacattcgggtcggac
+aaacggcggttagtgatgcgcgaccataaaatcgggtgcatctccgccatgttggacccc
+cacagcacaaacgcatcggcctgctcaatatcgtcgtagcagcccatcggttcatccatg
+ccaaaggtgcgcataaagcccaccaccgccgaggccatgcagtgacgcgcgttcgggtcg
+atgttgttagagcggaaaccagccttgaacagtttcgcggcggcatagccttcccagatg
+gtccattgacccgatccaaacatgccgatcgcttctggtcctttctctttcagggcggtt
+ttaaacttctcttccatcacatcgaaggcctgttcccagctcaccggcgtaaactcgccg
+tctttgtgatagctgccgtctttcatgcgcagcatcggctgcgtcagacgatctttaccg
+tacatgattttgggcaggaagtagcctttaatgcagttcagaccacggttgaccggcgcg
+tcggggtcgccctggcaggcgaccacacggccctgctgcgttcccaccaacacaccgcaa
+cccgttccgcaaaaacggcacggcgctttatcccatttgatagcttcctgctgcccgaca
+acggcgcgggcgacgcccggcacgctcagaccggcagccgccgcagcggccgcaacggcg
+ttagctttcataaagctacgacgactgagtttcatggtgtttcctcaccttgctcatcct
+gctggtgataaaccagcgacaccgccagcacgccctcgacattgcgtactgactcaattg
+tttgcatcagcgtttcactctggtctgcttccgccaccacgatcagttgcccgctttcaa
+cgtcgcttaacgcgacttcgcaacccggcaacgtgttcaactgtgtgccaatggcggcga
+tgttctgacttttggcctgcacgaccaggctacagacctgccagttagtgcgcatggtgg
+ttctccgctttgatggctgacacgggacagatagccacacacgccccgcatccgttacag
+gcctgcgagtcaagctgcggctggtaaataccggataacgtgggacgaaaggtaatggcc
+ataggttcacaactgtccaggcaacgatggcattcaaccgactgcctggcgaggcagttt
+tccgtgagtgtaaaaatcagatcccaggccctggtgcggcgcggaagaaagagagattcg
+ggacaggcctgcgcacaggcataacaaaagctgcactcgccccgtttgaaatttacgctc
+ggatatccccccatccctcgctgcaggatgtcggcctcacacgcctggatgcaggcgtcg
+caacgcagacaatgtgcgagaaaataggtcgtttctctggcccacggcggaagaatccca
+ttgctggcgttgcgccaactgccggtcaacatgcttcgacgggataaatcaaccatgata
+tcgcccttccataacgacacgcttccatagggagtgaatgccaataaaaaccgtacaatt
+tatgagtagttatttttgtaaataagatatttcaggatgtgtaagagatgcataccccga
+tagaggtaaatgctgttgccggatcaaaagagtgccgggtaaagacccgtaaacgtgctt
+tttctcacatttcaatgagttatatagatatttatataacggaaatcactaatagctgat
+aatttcatttacattatcaatatcagaatattccactatataaaaagacgttattttatt</span><span class="sh">"""</span><span class="p">.</span><span class="nf">replace</span><span class="p">(</span><span class="sh">"</span><span class="se">\n</span><span class="sh">"</span><span class="p">,</span> <span class="sh">""</span><span class="p">).</span><span class="nf">upper</span><span class="p">()</span>
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">styphipk</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">array</span><span class="p">([</span><span class="mi">1</span> <span class="k">if</span> <span class="n">x</span> <span class="o">==</span> <span class="sh">"</span><span class="s">T</span><span class="sh">"</span> <span class="ow">or</span> <span class="n">x</span> <span class="o">==</span> <span class="sh">"</span><span class="s">A</span><span class="sh">"</span> <span class="k">else</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">styphi</span><span class="p">])</span>
+<span class="c1">#genomepk = np.array([1 if (x % 3) == 0 else 0 for x in range(len(genome))])
+</span><span class="nf">print</span><span class="p">(</span><span class="nf">len</span><span class="p">(</span><span class="n">styphipk</span><span class="p">),</span> <span class="nf">len</span><span class="p">(</span><span class="n">styphi</span><span class="p">))</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>2640 2640
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">plt</span><span class="p">.</span><span class="nf">ylim</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">100</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">xlim</span><span class="p">(</span><span class="o">-</span><span class="mi">10</span><span class="p">,</span> <span class="mi">1000</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">plot</span><span class="p">(</span><span class="n">np</span><span class="p">.</span><span class="nf">abs</span><span class="p">(</span><span class="n">np</span><span class="p">.</span><span class="n">fft</span><span class="p">.</span><span class="nf">fft</span><span class="p">(</span><span class="n">styphipk</span><span class="p">)),</span> <span class="n">color</span><span class="o">=</span><span class="sh">"</span><span class="s">r</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>[&lt;matplotlib.lines.Line2D at 0x7f852de6c520&gt;]
+</code></pre></div></div> <p><img src="/assets/img/posts/genomics-compression/img_002.png" alt=""></p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">genome_data</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">array</span><span class="p">([</span><span class="n">helpers</span><span class="p">.</span><span class="nf">cvt_numeric</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">genome</span><span class="p">]).</span><span class="nf">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">genome_data_triplets</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">array</span><span class="p">([</span><span class="nf">to_triplets</span><span class="p">(</span><span class="n">genome</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nf">len</span><span class="p">(</span><span class="n">genome</span><span class="p">),</span> <span class="mi">3</span><span class="p">)]).</span><span class="nf">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+
+<span class="nf">print</span><span class="p">(</span><span class="n">countn</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>{'AAA': 0.010077700857273447, 'AAG': 0.006454633624293502, 'AAC': 0.006855957994715896, 'AAT': 0.00852814287147587, 'AGA': 0.006744479002931897, 'AGG': 0.0036565109305151445, 'AGC': 0.003355517652698349, 'AGT': 0.005674280681805513, 'ACA': 0.009018650435325463, 'ACG': 0.0018282554652575723, 'ACC': 0.004180462191899936, 'ACT': 0.007513684046241486, 'ATA': 0.00523951261384792, 'ATG': 0.008093374803518277, 'ATC': 0.0037902857206559425, 'ATT': 0.008639621863259868, 'GAA': 0.005975273959622309, 'GAG': 0.00331092605598475, 'GAC': 0.0037902857206559425, 'GAT': 0.0049050756384959255, 'GGA': 0.0031437075683087524, 'GGG': 0.0014938184899055773, 'GGC': 0.0024859815167831622, 'GGT': 0.005049998327815123, 'GCA': 0.004147018494364737, 'GCG': 0.000981015127699185, 'GCC': 0.0020846571463607683, 'GCT': 0.005819203371124712, 'GTA': 0.005228364714669521, 'GTG': 0.0061647882456551065, 'GTC': 0.0029987848789895543, 'GTT': 0.007792381525701482, 'CAA': 0.00783697312241508, 'CAG': 0.004882779840139126, 'CAC': 0.005116885722885522, 'CAT': 0.005395583202345518, 'CGA': 0.001059050421947984, 'CGG': 0.0008472403375583871, 'CGC': 0.0010813462203047835, 'CGT': 0.001906290759506371, 'CCA': 0.00394635630915354, 'CCG': 0.0008249445392015874, 'CCC': 0.0012931563046943804, 'CCT': 0.003823729418191142, 'CTA': 0.006253971439082305, 'CTG': 0.005518210093307916, 'CTC': 0.0032105949633791514, 'CTT': 0.008227149593659075, 'TAA': 0.008026487408447879, 'TAG': 0.004782448747533527, 'TAC': 0.006777922700467097, 'TAT': 0.0069339932889646945, 'TGA': 0.007034324381570293, 'TGG': 0.006175936144833506, 'TGC': 0.0060979008505847076, 'TGT': 0.009553749595888655, 'TCA': 0.006120196648941507, 'TCG': 0.0012597126071591809, 'TCC': 0.0023299109282855644, 'TCT': 0.006053309253871108, 'TTA': 0.009799003377813451, 'TTG': 0.009096685729574262, 'TTC': 0.005763463875232713, 'TTT': 0.01124823027100543}
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">model</span> <span class="o">=</span> <span class="n">hmm</span><span class="p">.</span><span class="nc">MultinomialHMM</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="sh">""</span><span class="p">,</span> <span class="n">init_params</span><span class="o">=</span><span class="sh">""</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">0.005</span><span class="p">,</span> <span class="n">n_iter</span><span class="o">=</span><span class="mi">500</span><span class="p">)</span>
+<span class="n">model</span><span class="p">.</span><span class="n">startprob_</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">array</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">])</span>
+<span class="n">model</span><span class="p">.</span><span class="n">transmat_</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">array</span><span class="p">([[</span><span class="mf">0.99</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">]])</span>
+<span class="n">model</span><span class="p">.</span><span class="n">emissionprob_</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">array</span><span class="p">([[</span><span class="mf">0.33</span><span class="p">,</span> <span class="mf">0.33</span><span class="p">,</span> <span class="mf">0.17</span><span class="p">,</span> <span class="mf">0.17</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">]])</span>
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">model</span><span class="p">.</span><span class="nf">fit</span><span class="p">(</span><span class="n">genome_data</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>MultinomialHMM(init_params='', n_components=2, n_iter=500, params='',
+               random_state=RandomState(MT19937) at 0x7F5E6409B540, tol=0.005)
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nf">print</span><span class="p">(</span><span class="sh">"</span><span class="s">starts</span><span class="sh">"</span><span class="p">,</span> <span class="n">model</span><span class="p">.</span><span class="n">startprob_</span><span class="p">,</span> <span class="sh">"</span><span class="se">\n</span><span class="s"> transitions</span><span class="sh">"</span><span class="p">,</span> <span class="n">model</span><span class="p">.</span><span class="n">transmat_</span><span class="p">,</span> <span class="sh">"</span><span class="se">\n</span><span class="s"> emissions</span><span class="sh">"</span><span class="p">,</span> <span class="n">model</span><span class="p">.</span><span class="n">emissionprob_</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>starts [0.5 0.5] 
+ transitions [[0.99 0.01]
+ [0.2  0.8 ]] 
+ emissions [[0.33 0.33 0.17 0.17]
+ [0.25 0.25 0.25 0.25]]
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">x</span> <span class="o">=</span> <span class="n">model</span><span class="p">.</span><span class="nf">decode</span><span class="p">(</span><span class="n">genome_data</span><span class="p">,</span> <span class="n">algorithm</span><span class="o">=</span><span class="sh">"</span><span class="s">map</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">#plt.xlim(1500, 1600)
+</span><span class="n">plt</span><span class="p">.</span><span class="nf">plot</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+<span class="nf">print</span><span class="p">(</span><span class="nf">sum</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>0
+</code></pre></div></div> <p><img src="/assets/img/posts/genomics-compression/img_003.png" alt=""></p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">#starts [4.17517482e-09 9.99999996e-01] 
+# transitions [[0.99 0.01]
+# [0.2  0.8 ]] 
+# emissions [[0.31285016 0.30931305 0.18812055 0.18971624]
+# [0.03992806 0.54328543 0.34575766 0.07102885]]
+</span>
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">model2</span> <span class="o">=</span> <span class="n">hmm</span><span class="p">.</span><span class="nc">MultinomialHMM</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="sh">"</span><span class="s">ste</span><span class="sh">"</span><span class="p">,</span> <span class="n">init_params</span><span class="o">=</span><span class="sh">""</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">0.005</span><span class="p">,</span> <span class="n">n_iter</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
+<span class="n">model2</span><span class="p">.</span><span class="n">startprob_</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">array</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">])</span>
+<span class="n">model2</span><span class="p">.</span><span class="n">transmat_</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">array</span><span class="p">([[</span><span class="mf">0.99</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">]])</span>
+<span class="n">model2</span><span class="p">.</span><span class="n">emissionprob_</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="o">/</span><span class="mf">64.0</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">64</span><span class="p">)],</span> <span class="p">[</span><span class="mf">1.0</span><span class="o">/</span><span class="mf">64.0</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">64</span><span class="p">)]])</span>
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">model2</span><span class="p">.</span><span class="nf">fit</span><span class="p">(</span><span class="n">genome_data_triplets</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="sh">"</span><span class="s">starts</span><span class="sh">"</span><span class="p">,</span> <span class="n">model2</span><span class="p">.</span><span class="n">startprob_</span><span class="p">,</span> <span class="sh">"</span><span class="se">\n</span><span class="s"> transitions</span><span class="sh">"</span><span class="p">,</span> <span class="n">model2</span><span class="p">.</span><span class="n">transmat_</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">plot</span><span class="p">(</span><span class="n">model2</span><span class="p">.</span><span class="n">emissionprob_</span><span class="p">[</span><span class="mi">0</span><span class="p">,:])</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">plot</span><span class="p">(</span><span class="n">model2</span><span class="p">.</span><span class="n">emissionprob_</span><span class="p">[</span><span class="mi">1</span><span class="p">,:])</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>starts [2.16507292e-35 1.00000000e+00] 
+ transitions [[9.99012474e-01 9.87526404e-04]
+ [5.17335396e-04 9.99482665e-01]]
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>[&lt;matplotlib.lines.Line2D at 0x7f5e11fe47f0&gt;]
+</code></pre></div></div> <p><img src="/assets/img/posts/genomics-compression/img_004.png" alt=""></p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">y</span> <span class="o">=</span> <span class="n">model2</span><span class="p">.</span><span class="nf">decode</span><span class="p">(</span><span class="n">genome_data_triplets</span><span class="p">,</span> <span class="n">algorithm</span><span class="o">=</span><span class="sh">"</span><span class="s">viterbi</span><span class="sh">"</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">plot</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+<span class="nf">print</span><span class="p">(</span><span class="nf">sum</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+<span class="nf">print</span><span class="p">(</span><span class="nf">len</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">-</span> <span class="nf">sum</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+<span class="nf">print</span><span class="p">(</span><span class="nf">len</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>6726
+3241
+9967
+</code></pre></div></div> <p><img src="/assets/img/posts/genomics-compression/img_005.png" alt=""></p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">model3</span> <span class="o">=</span> <span class="n">hmm</span><span class="p">.</span><span class="nc">MultinomialHMM</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="sh">"</span><span class="s">ste</span><span class="sh">"</span><span class="p">,</span> <span class="n">init_params</span><span class="o">=</span><span class="sh">""</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">0.005</span><span class="p">,</span> <span class="n">n_iter</span><span class="o">=</span><span class="mi">250</span><span class="p">)</span>
+<span class="n">model3</span><span class="p">.</span><span class="n">startprob_</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">array</span><span class="p">([</span><span class="mf">0.33</span><span class="p">,</span> <span class="mf">0.33</span><span class="p">,</span> <span class="mf">0.34</span><span class="p">])</span>
+<span class="n">model3</span><span class="p">.</span><span class="n">transmat_</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">array</span><span class="p">([[</span><span class="mf">0.98</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.02</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.97</span><span class="p">]])</span>
+<span class="n">model3</span><span class="p">.</span><span class="n">emissionprob_</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="o">/</span><span class="mf">64.0</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">64</span><span class="p">)],</span> <span class="p">[</span><span class="mf">1.0</span><span class="o">/</span><span class="mf">64.0</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">64</span><span class="p">)],</span> <span class="p">[</span><span class="mf">1.0</span><span class="o">/</span><span class="mf">64.0</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">64</span><span class="p">)]])</span>
+<span class="n">model3</span><span class="p">.</span><span class="nf">fit</span><span class="p">(</span><span class="n">genome_data_triplets</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="sh">"</span><span class="s">starts</span><span class="sh">"</span><span class="p">,</span> <span class="n">model3</span><span class="p">.</span><span class="n">startprob_</span><span class="p">,</span> <span class="sh">"</span><span class="se">\n</span><span class="s"> transitions</span><span class="sh">"</span><span class="p">,</span> <span class="n">model3</span><span class="p">.</span><span class="n">transmat_</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">plot</span><span class="p">(</span><span class="n">model3</span><span class="p">.</span><span class="n">emissionprob_</span><span class="p">[</span><span class="mi">0</span><span class="p">,:])</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">plot</span><span class="p">(</span><span class="n">model3</span><span class="p">.</span><span class="n">emissionprob_</span><span class="p">[</span><span class="mi">1</span><span class="p">,:])</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">plot</span><span class="p">(</span><span class="n">model3</span><span class="p">.</span><span class="n">emissionprob_</span><span class="p">[</span><span class="mi">2</span><span class="p">,:])</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>starts [1.01664703e-168 3.62534650e-057 1.00000000e+000] 
+ transitions [[9.98315139e-01 1.49922566e-03 1.85635507e-04]
+ [5.69021643e-03 9.86094530e-01 8.21525340e-03]
+ [2.42350335e-04 8.61662711e-04 9.98895987e-01]]
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>[&lt;matplotlib.lines.Line2D at 0x7f5e11f24790&gt;]
+</code></pre></div></div> <p><img src="/assets/img/posts/genomics-compression/img_006.png" alt=""></p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">yy</span> <span class="o">=</span> <span class="n">model3</span><span class="p">.</span><span class="nf">decode</span><span class="p">(</span><span class="n">genome_data_triplets</span><span class="p">,</span> <span class="n">algorithm</span><span class="o">=</span><span class="sh">"</span><span class="s">viterbi</span><span class="sh">"</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">plot</span><span class="p">(</span><span class="n">yy</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+<span class="nf">print</span><span class="p">(</span><span class="nf">sum</span><span class="p">(</span><span class="n">yy</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+<span class="nf">print</span><span class="p">(</span><span class="nf">len</span><span class="p">(</span><span class="n">yy</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">-</span> <span class="nf">sum</span><span class="p">(</span><span class="n">yy</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+<span class="nf">print</span><span class="p">(</span><span class="nf">len</span><span class="p">(</span><span class="n">yy</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>12915
+-2948
+9967
+</code></pre></div></div> <p><img src="/assets/img/posts/genomics-compression/img_007.png" alt=""></p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">i</span> <span class="o">=</span><span class="mi">0</span>
+<span class="n">model2</span><span class="p">.</span><span class="nf">decode</span><span class="p">(</span><span class="n">genome_data_triplets</span><span class="p">[</span><span class="mi">4500</span><span class="p">:</span><span class="mi">4600</span><span class="o">-</span><span class="n">i</span><span class="p">],</span> <span class="n">algorithm</span><span class="o">=</span><span class="sh">"</span><span class="s">viterbi</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>(-387.69087812147626,
+ array([1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]))
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">plt</span><span class="p">.</span><span class="nf">xlim</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">scatter</span><span class="p">(</span><span class="n">np</span><span class="p">.</span><span class="nf">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="nf">len</span><span class="p">(</span><span class="n">genome_data_triplets</span><span class="p">)),</span><span class="n">genome_data_triplets</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>&lt;matplotlib.collections.PathCollection at 0x7f7643f2c190&gt;
+</code></pre></div></div> <p><img src="/assets/img/posts/genomics-compression/img_008.png" alt=""></p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">cvt_numeric</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    
+    <span class="n">d</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="sh">'</span><span class="s">A</span><span class="sh">'</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="sh">'</span><span class="s">T</span><span class="sh">'</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> 
+        <span class="sh">'</span><span class="s">G</span><span class="sh">'</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
+        <span class="sh">'</span><span class="s">C</span><span class="sh">'</span><span class="p">:</span> <span class="mi">3</span>
+    <span class="p">}</span>
+    
+    <span class="k">return</span> <span class="n">d</span><span class="p">[</span><span class="n">x</span><span class="p">]</span>
+    
+<span class="k">def</span> <span class="nf">to_triplets</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="n">i</span><span class="p">):</span>
+    <span class="k">return</span> <span class="mi">16</span><span class="o">*</span><span class="nf">cvt_numeric</span><span class="p">(</span><span class="n">g</span><span class="p">[</span><span class="n">i</span><span class="p">])</span> <span class="o">+</span> <span class="mi">4</span><span class="o">*</span><span class="nf">cvt_numeric</span><span class="p">(</span><span class="n">g</span><span class="p">[</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="p">])</span> <span class="o">+</span> <span class="nf">cvt_numeric</span><span class="p">(</span><span class="n">g</span><span class="p">[</span><span class="n">i</span><span class="o">+</span><span class="mi">2</span><span class="p">])</span>
+
+<span class="k">def</span> <span class="nf">cvt_symbolic</span><span class="p">(</span><span class="n">y</span><span class="p">):</span>
+    
+    <span class="n">d</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="mi">0</span><span class="p">:</span> <span class="sh">'</span><span class="s">A</span><span class="sh">'</span><span class="p">,</span>
+        <span class="mi">1</span><span class="p">:</span> <span class="sh">'</span><span class="s">T</span><span class="sh">'</span><span class="p">,</span>
+        <span class="mi">2</span><span class="p">:</span> <span class="sh">'</span><span class="s">G</span><span class="sh">'</span><span class="p">,</span>
+        <span class="mi">3</span><span class="p">:</span> <span class="sh">'</span><span class="s">C</span><span class="sh">'</span>
+    <span class="p">}</span>
+    
+    <span class="k">return</span> <span class="n">d</span><span class="p">[</span><span class="n">y</span><span class="p">]</span>
+
+<span class="k">def</span> <span class="nf">from_triplets</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+    
+    <span class="n">c1</span> <span class="o">=</span> <span class="nf">int</span><span class="p">(</span><span class="n">n</span><span class="o">/</span><span class="mi">16</span><span class="p">)</span>
+    <span class="n">c2</span> <span class="o">=</span> <span class="nf">int</span><span class="p">((</span><span class="n">n</span> <span class="o">-</span> <span class="mi">16</span><span class="o">*</span><span class="n">c1</span><span class="p">)</span><span class="o">/</span><span class="mi">4</span><span class="p">)</span>
+    <span class="n">c3</span> <span class="o">=</span> <span class="n">n</span> <span class="o">%</span> <span class="mi">4</span>
+    
+    <span class="nf">return </span><span class="p">(</span><span class="n">c1</span><span class="p">,</span> <span class="n">c2</span><span class="p">,</span> <span class="n">c3</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">encode_hmm</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="k">pass</span>
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">plt</span><span class="p">.</span><span class="nf">ylim</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>
+<span class="n">ratios</span> <span class="o">=</span> <span class="n">model2</span><span class="p">.</span><span class="n">emissionprob_</span><span class="p">[</span><span class="mi">0</span><span class="p">,:]</span><span class="o">/</span><span class="p">(</span><span class="n">model2</span><span class="p">.</span><span class="n">emissionprob_</span><span class="p">[</span><span class="mi">1</span><span class="p">,:]</span> <span class="o">+</span> <span class="mf">0.001</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">plot</span><span class="p">(</span><span class="n">ratios</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>[&lt;matplotlib.lines.Line2D at 0x7f7642187880&gt;]
+</code></pre></div></div> <p><img src="/assets/img/posts/genomics-compression/img_009.png" alt=""></p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nf">print</span><span class="p">([</span>
+    <span class="nf">reduce</span><span class="p">(</span><span class="k">lambda</span> <span class="n">a</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">a</span> <span class="o">+</span> <span class="nf">cvt_symbolic</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="nf">from_triplets</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="sh">""</span><span class="p">)</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="p">[</span><span class="n">i</span>  <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">x</span> <span class="ow">in</span> <span class="nf">enumerate</span><span class="p">(</span><span class="n">ratios</span><span class="p">)</span> <span class="k">if</span> <span class="n">x</span> <span class="o">&gt;</span> <span class="mf">1.25</span><span class="p">]</span>
+<span class="p">])</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>['AAA', 'AAT', 'AAG', 'ATA', 'ATG', 'ACA', 'ACT', 'TAT', 'TTA', 'GAA', 'GAT', 'GAG', 'GAC', 'GTA', 'GTT', 'GTC', 'GGT', 'GCA', 'GCT', 'GCC', 'CTT', 'CGT', 'CCA', 'CCT']
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nf">print</span><span class="p">([</span>
+    <span class="nf">reduce</span><span class="p">(</span><span class="k">lambda</span> <span class="n">a</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">a</span> <span class="o">+</span> <span class="nf">cvt_symbolic</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="nf">from_triplets</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="sh">""</span><span class="p">)</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="p">[</span><span class="n">i</span>  <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">x</span> <span class="ow">in</span> <span class="nf">enumerate</span><span class="p">(</span><span class="n">ratios</span><span class="p">)</span> <span class="k">if</span> <span class="n">x</span> <span class="o">&lt;</span> <span class="mf">0.8</span><span class="p">]</span>
+<span class="p">])</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>['AAC', 'ATC', 'AGA', 'AGT', 'AGG', 'AGC', 'ACG', 'ACC', 'TAA', 'TAG', 'TAC', 'TTG', 'TTC', 'TGA', 'TGT', 'TGG', 'TGC', 'TCG', 'TCC', 'GGG', 'GCG', 'CAC', 'CTG', 'CGA', 'CGG', 'CCG', 'CCC']
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nf">print</span><span class="p">([</span>
+    <span class="nf">reduce</span><span class="p">(</span><span class="k">lambda</span> <span class="n">a</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">a</span> <span class="o">+</span> <span class="nf">cvt_symbolic</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="nf">from_triplets</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="sh">""</span><span class="p">)</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="p">[</span><span class="n">i</span>  <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">x</span> <span class="ow">in</span> <span class="nf">enumerate</span><span class="p">(</span><span class="n">ratios</span><span class="p">)</span> <span class="k">if</span> <span class="n">x</span> <span class="o">&lt;</span> <span class="mf">1.25</span> <span class="ow">and</span> <span class="n">x</span> <span class="o">&gt;</span> <span class="mf">0.8</span><span class="p">]</span>
+<span class="p">])</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>['ATT', 'TTT', 'TCA', 'TCT', 'GTG', 'GGA', 'GGC', 'CAA', 'CAT', 'CAG', 'CTA', 'CTC', 'CGC']
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">codon_dict1</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="nf">reduce</span><span class="p">(</span><span class="k">lambda</span> <span class="n">a</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">a</span> <span class="o">+</span> <span class="nf">cvt_symbolic</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="nf">from_triplets</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="sh">""</span><span class="p">):</span> <span class="n">model2</span><span class="p">.</span><span class="n">emissionprob_</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span><span class="n">y</span><span class="p">]</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">64</span><span class="p">)</span>
+<span class="p">}</span>
+<span class="n">c1</span> <span class="o">=</span> <span class="nf">compute_huffman_code</span><span class="p">(</span><span class="n">codon_dict1</span><span class="p">)</span>
+<span class="n">e1</span> <span class="o">=</span> <span class="nf">expected_compression</span><span class="p">(</span><span class="n">codon_dict1</span><span class="p">,</span> <span class="n">c1</span><span class="p">)</span>
+
+<span class="n">codon_dict0</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="nf">reduce</span><span class="p">(</span><span class="k">lambda</span> <span class="n">a</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">a</span> <span class="o">+</span> <span class="nf">cvt_symbolic</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="nf">from_triplets</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="sh">""</span><span class="p">):</span> <span class="n">model2</span><span class="p">.</span><span class="n">emissionprob_</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="n">y</span><span class="p">]</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">64</span><span class="p">)</span>
+<span class="p">}</span>
+<span class="n">c0</span> <span class="o">=</span> <span class="nf">compute_huffman_code</span><span class="p">(</span><span class="n">codon_dict0</span><span class="p">)</span>
+<span class="n">e0</span> <span class="o">=</span> <span class="nf">expected_compression</span><span class="p">(</span><span class="n">codon_dict0</span><span class="p">,</span> <span class="n">c0</span><span class="p">)</span>
+
+<span class="nf">print</span><span class="p">(</span><span class="sh">"</span><span class="s">state1:, </span><span class="sh">"</span><span class="p">,</span> <span class="mi">6726</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="sh">"</span><span class="s">state0:, </span><span class="sh">"</span><span class="p">,</span> <span class="mi">3241</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="sh">"</span><span class="s">total length:, </span><span class="sh">"</span><span class="p">,</span> <span class="mi">9967</span><span class="p">)</span>
+
+<span class="p">(</span><span class="mf">6726.0</span><span class="o">/</span><span class="mf">9967.0</span><span class="p">)</span> <span class="o">*</span> <span class="n">e1</span> <span class="o">+</span> <span class="p">(</span><span class="mf">3241.0</span><span class="o">/</span><span class="mf">9967.0</span><span class="p">)</span> <span class="o">*</span> <span class="n">e0</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>state1:,  6726
+state0:,  3241
+total length:,  9967
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>0.94627555912529
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">encode_using_hmm</span><span class="p">(</span><span class="n">genome</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">N</span><span class="o">=</span><span class="mi">3</span><span class="p">):</span>
+    
+    <span class="n">codon_dicts</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="nf">len</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">startprob_</span><span class="p">)):</span>
+        <span class="n">cdict</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="nf">reduce</span><span class="p">(</span><span class="k">lambda</span> <span class="n">a</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">a</span> <span class="o">+</span> <span class="nf">cvt_symbolic</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="nf">from_triplets</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="sh">""</span><span class="p">):</span> 
+            <span class="n">model2</span><span class="p">.</span><span class="n">emissionprob_</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span><span class="n">y</span><span class="p">]</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">64</span><span class="p">)</span>
+        <span class="p">}</span>
+        <span class="n">codon_dicts</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="nf">compute_huffman_code</span><span class="p">(</span><span class="n">cdict</span><span class="p">))</span>
+    
+    <span class="n">result</span> <span class="o">=</span> <span class="nc">BitStream</span><span class="p">()</span>
+    <span class="n">genome_data_triplets</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">array</span><span class="p">([</span><span class="nf">to_triplets</span><span class="p">(</span><span class="n">genome</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nf">len</span><span class="p">(</span><span class="n">genome</span><span class="p">),</span> <span class="n">N</span><span class="p">)]).</span><span class="nf">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">states</span> <span class="o">=</span> <span class="n">model</span><span class="p">.</span><span class="nf">decode</span><span class="p">(</span><span class="n">genome_data_triplets</span><span class="p">)</span>
+    
+    <span class="n">current_state</span> <span class="o">=</span> <span class="nf">int</span><span class="p">(</span><span class="n">states</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="n">states_compressed</span> <span class="o">=</span> <span class="sh">""</span>
+    <span class="n">counter</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="nf">len</span><span class="p">(</span><span class="n">genome_data_triplets</span><span class="p">)):</span>
+        <span class="n">result</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="n">codon_dicts</span><span class="p">[</span><span class="n">current_state</span><span class="p">][</span><span class="n">genome</span><span class="p">[</span><span class="n">N</span><span class="o">*</span><span class="n">i</span><span class="p">:</span> <span class="n">N</span><span class="o">*</span><span class="p">(</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="p">)]])</span>
+        <span class="k">if</span> <span class="n">states</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">==</span> <span class="n">current_state</span><span class="p">:</span>
+            <span class="n">counter</span> <span class="o">+=</span><span class="mi">1</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">states_compressed</span> <span class="o">=</span> <span class="n">states_compressed</span> <span class="o">+</span> <span class="sh">"</span><span class="s">s</span><span class="sh">"</span> <span class="o">+</span> <span class="nf">str</span><span class="p">(</span><span class="n">current_state</span><span class="p">)</span> <span class="o">+</span> <span class="sh">"</span><span class="s">x</span><span class="sh">"</span> <span class="o">+</span> <span class="nf">str</span><span class="p">(</span><span class="n">counter</span><span class="p">)</span>
+            <span class="n">current_state</span> <span class="o">=</span> <span class="nf">int</span><span class="p">(</span><span class="n">states</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+            <span class="n">counter</span> <span class="o">=</span> <span class="mi">1</span>
+    
+    <span class="nf">return </span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">states_compressed</span><span class="p">)</span>
+
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nf">encode_using_hmm</span><span class="p">(</span><span class="n">genome</span><span class="p">,</span> <span class="n">model2</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>(BitStream('0xaf40bda5bf51a0f830eed262df42d7db21736d6c7a7bda384ee3a5ee55c35b0e93a778767f3c8628a5ff3695ac12b1e3b8bbfa5a27f38b4ec3178ad8f6f3a76f3f87234fb29934f7d4b639c70c279b3862d96f6c4df4a71e5ebc9795d28367928a6f7310a05e615a9096bccaefe1f82e379d969b00116f9e7e91972155...') # length=58410,
+ 's1x4494s0x2690s1x1273s0x366s1x246s0x185')
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">cpg3</span> <span class="o">=</span> <span class="n">hmm</span><span class="p">.</span><span class="nc">MultinomialHMM</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="sh">"</span><span class="s">te</span><span class="sh">"</span><span class="p">,</span> <span class="n">init_params</span><span class="o">=</span><span class="sh">""</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">n_iter</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
+<span class="n">cpg3</span><span class="p">.</span><span class="n">startprob_</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">array</span><span class="p">([(</span><span class="nf">float</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="o">/</span><span class="mf">6.0</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">4</span><span class="p">)])</span>
+<span class="n">cpg3</span><span class="p">.</span><span class="n">transmat_</span> <span class="o">=</span> <span class="p">(</span><span class="nf">float</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="o">/</span><span class="mf">6.0</span><span class="p">)</span><span class="o">*</span><span class="n">np</span><span class="p">.</span><span class="nf">ones</span><span class="p">((</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="n">cpg3</span><span class="p">.</span><span class="n">emissionprob_</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1.0</span><span class="o">/</span><span class="mf">4.0</span><span class="p">)</span><span class="o">*</span><span class="n">np</span><span class="p">.</span><span class="nf">ones</span><span class="p">((</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">cpg3</span><span class="p">.</span><span class="nf">fit</span><span class="p">(</span><span class="n">genome_data</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="sh">"</span><span class="s">starts</span><span class="sh">"</span><span class="p">,</span> <span class="n">cpg3</span><span class="p">.</span><span class="n">startprob_</span><span class="p">,</span> <span class="sh">"</span><span class="se">\n</span><span class="s"> transitions</span><span class="sh">"</span><span class="p">,</span> <span class="n">cpg3</span><span class="p">.</span><span class="n">transmat_</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">z</span> <span class="o">=</span> <span class="n">cpg3</span><span class="p">.</span><span class="nf">decode</span><span class="p">(</span><span class="n">genome_data</span><span class="p">,</span> <span class="n">algorithm</span><span class="o">=</span><span class="sh">"</span><span class="s">viterbi</span><span class="sh">"</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">xlim</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1000</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">plot</span><span class="p">(</span><span class="n">z</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">cpg3</span><span class="p">.</span><span class="n">emissionprob_</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>array([[0.25, 0.25, 0.25, 0.25],
+       [0.25, 0.25, 0.25, 0.25],
+       [0.25, 0.25, 0.25, 0.25],
+       [0.25, 0.25, 0.25, 0.25]])
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">genome_data_triplets</span><span class="p">.</span><span class="n">T</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>array([[27, 20, 24, ..., 20, 36, 38]])
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">plt</span><span class="p">.</span><span class="nf">plot</span><span class="p">(</span><span class="n">model2</span><span class="p">.</span><span class="nf">sample</span><span class="p">(</span><span class="mi">30000</span><span class="p">)[</span><span class="mi">1</span><span class="p">])</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>[&lt;matplotlib.lines.Line2D at 0x7f7641a26910&gt;]
+</code></pre></div></div> <p><img src="/assets/img/posts/genomics-compression/img_010.png" alt=""></p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="mi">58410</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>58410
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="mi">58410</span><span class="o">/</span><span class="p">(</span><span class="nf">len</span><span class="p">(</span><span class="n">genome</span><span class="p">)</span><span class="o">*</span><span class="mi">2</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>0.9767231865155012
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">genome</span><span class="p">[</span><span class="mi">13450</span><span class="p">:</span><span class="mi">13500</span><span class="p">]</span>
+<span class="c1"># TTTTTAAA is a 'slippery sequence' and this results in a programmable -1 ribosomal frameshift
+# this is why there is a frame shift at this position in ORF1ab. 
+# The in-frame stop codon TAA can be programmatically skipped and the gene continues in a -1 shifted frame.
+</span></code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>'GATGCACAATCGTTTTTAAACGGGTTTGCGGTGTAAGTGCAGCCCGTCTT'
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">k</span> <span class="o">=</span> <span class="mi">9</span>
+<span class="nb">buffer</span> <span class="o">=</span> <span class="n">genome</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="n">k</span><span class="p">]</span>
+<span class="n">kmers</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">genome</span><span class="p">[</span><span class="n">k</span><span class="p">:]:</span>
+    <span class="nb">buffer</span> <span class="o">=</span> <span class="nb">buffer</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">+</span> <span class="n">x</span>
+    <span class="k">if</span> <span class="nb">buffer</span> <span class="ow">in</span> <span class="n">kmers</span><span class="p">:</span>
+        <span class="n">kmers</span><span class="p">[</span><span class="nb">buffer</span><span class="p">]</span> <span class="o">=</span> <span class="n">kmers</span><span class="p">[</span><span class="nb">buffer</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">kmers</span><span class="p">[</span><span class="nb">buffer</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nf">len</span><span class="p">(</span><span class="n">kmers</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>26355
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">common</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span>  <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">kmers</span><span class="p">.</span><span class="nf">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">kmers</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">3</span><span class="p">}</span>
+<span class="nf">print</span><span class="p">(</span><span class="nf">len</span><span class="p">(</span><span class="n">common</span><span class="p">))</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>59
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">common1</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span><span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span><span class="n">v</span> <span class="ow">in</span> <span class="n">common</span><span class="p">.</span><span class="nf">items</span><span class="p">()</span> <span class="nf">if </span><span class="p">(</span><span class="nf">sum</span><span class="p">([</span><span class="mi">1</span> <span class="k">if</span> <span class="n">x</span> <span class="o">==</span> <span class="sh">"</span><span class="s">A</span><span class="sh">"</span> <span class="ow">or</span> <span class="n">x</span> <span class="o">==</span> <span class="sh">"</span><span class="s">T</span><span class="sh">"</span> <span class="k">else</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">k</span><span class="p">])</span> <span class="o">&gt;</span> <span class="mi">5</span><span class="p">)}</span>
+<span class="n">common2</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span><span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span><span class="n">v</span> <span class="ow">in</span> <span class="n">common</span><span class="p">.</span><span class="nf">items</span><span class="p">()</span> <span class="nf">if </span><span class="p">(</span><span class="nf">sum</span><span class="p">([</span><span class="mi">1</span> <span class="k">if</span> <span class="n">x</span> <span class="o">==</span> <span class="sh">"</span><span class="s">A</span><span class="sh">"</span> <span class="ow">or</span> <span class="n">x</span> <span class="o">==</span> <span class="sh">"</span><span class="s">T</span><span class="sh">"</span> <span class="k">else</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">k</span><span class="p">])</span> <span class="o">&lt;=</span> <span class="mi">5</span><span class="p">)}</span>
+<span class="nf">print</span><span class="p">(</span><span class="nf">len</span><span class="p">(</span><span class="n">common1</span><span class="p">),</span> <span class="nf">len</span><span class="p">(</span><span class="n">common2</span><span class="p">))</span>
+<span class="nf">print</span><span class="p">(</span><span class="n">common2</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>41 18
+{'CACCTTTTG': 5, 'TGCTGTTGT': 4, 'GCTGTTGTT': 4, 'CTTTTGGTG': 4, 'GAAGAAGCT': 4, 'TGGACAACA': 4, 'GGACAACAG': 4, 'GATGGTGTT': 5, 'ATGGTGTTG': 5, 'TTGCTGCTA': 4, 'TTGATGGTG': 4, 'CACAGACTT': 4, 'TGGTAATGC': 4, 'CTGTTGCTA': 4, 'GTTGTGATG': 4, 'TGTTGACAC': 4, 'GTTGATGGT': 4, 'TGATGGTGT': 4}
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">is_a_kmer</span><span class="p">(</span><span class="n">kmer</span><span class="p">):</span>
+    <span class="k">return</span> <span class="nf">int</span><span class="p">(</span><span class="n">kmer</span> <span class="ow">in</span> <span class="n">common1</span><span class="p">)</span> <span class="o">-</span><span class="mi">2</span><span class="o">*</span><span class="nf">int</span><span class="p">(</span><span class="n">kmer</span> <span class="ow">in</span> <span class="n">common2</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">contains_a_kmer</span><span class="p">(</span><span class="n">index</span><span class="p">):</span>
+    <span class="k">return</span> <span class="nf">any</span><span class="p">([</span><span class="nf">int</span><span class="p">(</span><span class="n">genome</span><span class="p">[</span><span class="n">index</span> <span class="o">-</span> <span class="n">i</span><span class="p">:</span><span class="n">index</span> <span class="o">-</span> <span class="n">i</span> <span class="o">+</span> <span class="n">k</span><span class="p">]</span> <span class="ow">in</span> <span class="n">common</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="n">k</span><span class="p">)])</span>
+
+<span class="n">barcode</span> <span class="o">=</span> <span class="p">[</span><span class="nf">is_a_kmer</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">[</span><span class="n">genome</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nf">len</span><span class="p">(</span><span class="n">genome</span><span class="p">)</span> <span class="o">-</span> <span class="n">k</span><span class="p">)]]</span>
+<span class="c1">#barcode2 = [contains_a_kmer(x) for x in range(k, len(genome) - k)]
+</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">figure</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span> <span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">10</span><span class="p">))</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">title</span><span class="p">(</span><span class="sh">"</span><span class="s">HMM States of Sars-CoV-2 Compressed Genome</span><span class="sh">"</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">xlabel</span><span class="p">(</span><span class="sh">"</span><span class="s">Nucleotide position (bp)</span><span class="sh">"</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">ylabel</span><span class="p">(</span><span class="sh">"</span><span class="s">HMM state</span><span class="sh">"</span><span class="p">)</span>
+<span class="c1">#plt.legend(["hmm state", "orfs"])
+#plt.plot(barcode)
+</span><span class="n">plt</span><span class="p">.</span><span class="nf">plot</span><span class="p">(</span><span class="n">np</span><span class="p">.</span><span class="nf">linspace</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nf">len</span><span class="p">(</span><span class="n">genome</span><span class="p">),</span> <span class="nf">len</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">1</span><span class="p">])),</span> <span class="n">y</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">label</span><span class="o">=</span><span class="sh">"</span><span class="s">state</span><span class="sh">"</span><span class="p">)</span>
+
+<span class="n">i</span> <span class="o">=</span> <span class="mi">1</span>
+<span class="c1">#plt.xlim(13450, 13500)
+</span><span class="n">plt</span><span class="p">.</span><span class="nf">vlines</span><span class="p">((</span><span class="mi">266</span><span class="p">,</span> <span class="mi">13483</span><span class="p">,</span><span class="mi">21555</span><span class="p">,</span> <span class="mi">25392</span><span class="p">,</span> <span class="mi">26220</span><span class="p">,</span> <span class="mi">26472</span><span class="p">,</span> <span class="mi">26523</span><span class="p">,</span> <span class="mi">26523</span><span class="p">,</span> <span class="mi">27387</span><span class="p">,</span> <span class="mi">28274</span><span class="p">,</span> <span class="mi">29533</span><span class="p">),</span> <span class="n">ymin</span><span class="o">=-</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">ymax</span><span class="o">=</span><span class="mf">1.1</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="sh">"</span><span class="s">black</span><span class="sh">"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sh">"</span><span class="s">orfs</span><span class="sh">"</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">legend</span><span class="p">()</span>
+<span class="c1">#print(sum(barcode))
+</span></code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>&lt;matplotlib.legend.Legend at 0x7f5e11cae400&gt;
+</code></pre></div></div> <p><img src="/assets/img/posts/genomics-compression/img_011.png" alt=""></p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="mi">9</span> <span class="o">*</span> <span class="mi">2</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>18
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="mi">9</span> <span class="o">*</span> <span class="mi">59</span> <span class="o">*</span> <span class="mi">4</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>2124
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="mi">1689</span><span class="o">/</span><span class="mi">30000</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>0.0563
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="sh">"</span><span class="s">start codon - ATG</span><span class="sh">"</span>
+<span class="sh">"</span><span class="s">stop codons - TAG, TAA, TGA</span><span class="sh">"</span>
+<span class="sh">"</span><span class="s">orfs - </span><span class="sh">"</span>
+<span class="sh">"</span><span class="s">ord1a 266-13483</span><span class="sh">"</span>
+<span class="sh">"</span><span class="s">orf1ab 266-21555</span><span class="sh">"</span>
+<span class="sh">"</span><span class="s">S - 25392-26220</span><span class="sh">"</span> 
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nf">align_distance</span><span class="p">(</span><span class="sh">'</span><span class="s">TTGCTGCTA</span><span class="sh">'</span><span class="p">,</span> <span class="sh">'</span><span class="s">TGCTGCTAA</span><span class="sh">'</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>(6, 'DRMMMMMMIR')
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">k</span> <span class="o">=</span> <span class="mi">12</span>
+<span class="nb">buffer</span> <span class="o">=</span> <span class="n">genome</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="n">k</span><span class="p">]</span>
+<span class="n">kmers</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">genome</span><span class="p">[</span><span class="n">k</span><span class="p">:]:</span>
+    <span class="nb">buffer</span> <span class="o">=</span> <span class="nb">buffer</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">+</span> <span class="n">x</span>
+    <span class="k">if</span> <span class="nb">buffer</span> <span class="ow">in</span> <span class="n">kmers</span><span class="p">:</span>
+        <span class="n">kmers</span><span class="p">[</span><span class="nb">buffer</span><span class="p">]</span> <span class="o">=</span> <span class="n">kmers</span><span class="p">[</span><span class="nb">buffer</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">kmers</span><span class="p">[</span><span class="nb">buffer</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
+
+<span class="n">common</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span>  <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">kmers</span><span class="p">.</span><span class="nf">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">kmers</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">}</span>
+<span class="c1">#ccommon = {k: v for k,v in kmers.items() if any(align_distance(k, c)[0] &lt; 6 for c in common)}
+</span><span class="nf">print</span><span class="p">(</span><span class="nf">len</span><span class="p">(</span><span class="n">common</span><span class="p">))</span>
+<span class="c1">#print(len(ccommon))
+</span></code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>110
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">#common = ccommon
+</span></code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">T</span> <span class="o">=</span> <span class="nf">len</span><span class="p">(</span><span class="n">common</span><span class="p">)</span>
+<span class="n">dists</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">zeros</span><span class="p">((</span><span class="n">T</span><span class="p">,</span><span class="n">T</span><span class="p">))</span>
+<span class="n">common_list</span> <span class="o">=</span> <span class="nf">list</span><span class="p">(</span><span class="n">common</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="n">T</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">i</span> <span class="o">%</span> <span class="mi">100</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="nf">print</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="n">T</span><span class="p">):</span>
+        <span class="n">dists</span><span class="p">[</span><span class="n">i</span><span class="p">,</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="nf">float</span><span class="p">(</span><span class="nf">align_distance</span><span class="p">(</span><span class="n">common_list</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">common_list</span><span class="p">[</span><span class="n">j</span><span class="p">],</span> <span class="n">sub_cost</span><span class="o">=</span><span class="n">sub_matrix_2</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>0
+100
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">dists</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>array([[ 0.,  6., 12., ..., 12., 12., 10.],
+       [ 6.,  0.,  6., ..., 11., 12.,  9.],
+       [12.,  6.,  0., ..., 12., 11.,  8.],
+       ...,
+       [12., 11., 12., ...,  0.,  6., 10.],
+       [12., 12., 11., ...,  6.,  0., 12.],
+       [10.,  9.,  8., ..., 10., 12.,  0.]])
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">mds</span> <span class="o">=</span> <span class="n">manifold</span><span class="p">.</span><span class="nc">MDS</span><span class="p">(</span><span class="n">n_components</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">3000</span><span class="p">,</span> <span class="n">eps</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="mi">55</span><span class="p">,</span>
+                   <span class="n">dissimilarity</span><span class="o">=</span><span class="sh">"</span><span class="s">precomputed</span><span class="sh">"</span><span class="p">,</span> <span class="n">n_jobs</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">pos</span> <span class="o">=</span> <span class="n">mds</span><span class="p">.</span><span class="nf">fit</span><span class="p">(</span><span class="n">dists</span><span class="p">).</span><span class="n">embedding_</span>
+
+<span class="n">nmds</span> <span class="o">=</span> <span class="n">manifold</span><span class="p">.</span><span class="nc">MDS</span><span class="p">(</span><span class="n">n_components</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="bp">False</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">3000</span><span class="p">,</span> <span class="n">eps</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">,</span>
+                    <span class="n">dissimilarity</span><span class="o">=</span><span class="sh">"</span><span class="s">precomputed</span><span class="sh">"</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="mi">55</span><span class="p">,</span> <span class="n">n_jobs</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+                    <span class="n">n_init</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">npos</span> <span class="o">=</span> <span class="n">nmds</span><span class="p">.</span><span class="nf">fit_transform</span><span class="p">(</span><span class="n">dists</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="n">pos</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">fig</span> <span class="o">=</span> <span class="n">plt</span><span class="p">.</span><span class="nf">figure</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span> <span class="mi">10</span><span class="p">))</span>
+<span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="p">.</span><span class="nf">axes</span><span class="p">([</span><span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">1.</span><span class="p">,</span> <span class="mf">1.</span><span class="p">])</span>
+
+<span class="n">s</span> <span class="o">=</span> <span class="mi">100</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">scatter</span><span class="p">(</span><span class="n">pos</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">pos</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="sh">'</span><span class="s">turquoise</span><span class="sh">'</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="n">s</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sh">'</span><span class="s">MDS</span><span class="sh">'</span><span class="p">)</span>
+<span class="c1">#plt.scatter(npos[:, 0], npos[:, 1], color='darkorange', s=s, lw=0, label='NMDS')
+</span><span class="n">plt</span><span class="p">.</span><span class="nf">legend</span><span class="p">(</span><span class="n">scatterpoints</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">loc</span><span class="o">=</span><span class="sh">'</span><span class="s">best</span><span class="sh">'</span><span class="p">,</span> <span class="n">shadow</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">txt</span> <span class="ow">in</span> <span class="nf">enumerate</span><span class="p">(</span><span class="n">common_list</span><span class="p">):</span>
+    <span class="n">ax</span><span class="p">.</span><span class="nf">annotate</span><span class="p">(</span><span class="n">txt</span> <span class="o">+</span> <span class="sh">"</span><span class="s">,</span><span class="sh">"</span> <span class="o">+</span> <span class="nf">str</span><span class="p">(</span><span class="n">common</span><span class="p">[</span><span class="n">txt</span><span class="p">]),</span> <span class="p">(</span><span class="n">pos</span><span class="p">[</span><span class="n">i</span><span class="p">,</span><span class="mi">0</span><span class="p">],</span> <span class="n">pos</span><span class="p">[</span><span class="n">i</span><span class="p">,</span><span class="mi">1</span><span class="p">]))</span>
+</code></pre></div></div> <p><img src="/assets/img/posts/genomics-compression/img_012.png" alt=""></p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="mi">512</span> <span class="o">==</span> <span class="mi">2</span> <span class="o">**</span> <span class="mi">9</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>True
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nf">sum</span><span class="p">(</span><span class="nf">contains_a_kmer</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="nf">len</span><span class="p">(</span><span class="n">genome</span><span class="p">)</span> <span class="o">-</span> <span class="n">k</span><span class="p">))</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>1505
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="mi">11</span><span class="o">*</span><span class="mi">2</span> <span class="o">-</span> <span class="mi">9</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>13
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="mi">1505</span> <span class="o">*</span> <span class="p">(</span><span class="mi">2</span> <span class="o">-</span> <span class="p">(</span><span class="mi">7</span><span class="o">/</span><span class="mi">24</span><span class="p">))</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>2571.0416666666665
+</code></pre></div></div> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="mi">2600</span><span class="o">/</span><span class="mi">60000</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>0.043333333333333335
+</code></pre></div></div> </div> </article> <br> <hr> <br> <h2 class="text-3xl font-semibold mb-4 mt-12">Enjoy Reading This Article?</h2> <p class="mb-2">Here are some more articles you might like to read next:</p> <ul class="list-disc pl-7 my-3 space-y-2 marker:text-[var(--global-theme-color)]"> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2021/rdkit-install/">Installing RDKit from Source</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2021/tensorflow-gpu-setup/">Setting Up TensorFlow with CUDA on Ubuntu</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/ada-cluster/">How to Use the ADA HPC Cluster</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/wget-cheatsheet/">wget Cheatsheet</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/docker-notes/">Docker Notes</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/css-animations/">CSS Animations and Filters</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/lab-books/">My Lab Books</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/genomics-compression-2/">Genomics and Compression: Part 2</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/bookmarks/">Bookmarks</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2019/secret-santa/">The Secret Santa Problem</a> </li> </ul> </div> </div> <footer class="fixed-bottom" role="contentinfo"> <div class="container mt-0"> © Copyright 2026 Will Boulton. </div> </footer> <script>
+  window.alFolio = {
+    compatBootstrap: false
+  };
+</script> <script src="/assets/js/nav-toggle.js?v=141bd79a73ebc0f0b6ea58e440ae79fc"></script> <script defer src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js" integrity="sha256-Nn1q/fx0H7SNLZMQ5Hw5JLaTRZp0yILA/FRexe19VdI=" crossorigin="anonymous"></script> <script defer src="https://cdn.jsdelivr.net/npm/imagesloaded@5.0.0/imagesloaded.pkgd.min.js" integrity="sha256-htrLFfZJ6v5udOG+3kNLINIKh2gvoKqwEhHYfTTMICc=" crossorigin="anonymous"></script> <script defer src="/assets/js/masonry.js?v=e49affc7bd2646f6acdad1dbe02c2359" type="text/javascript"></script> <script defer type="text/javascript" id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script> <script src="/assets/al_math/js/mathjax-setup.js"></script> <script src="/assets/js/tooltips-setup.js?v=fe487e99db6c43751e6e7bdb2d6a0611"></script> <script src="/assets/js/no_defer.js?v=53b1b1a645525975c963ce8bf8bfefcf"></script> <script defer src="/assets/js/common.js?v=87baac90f765f2f3362dcf6aaf312a8a"></script> <script defer src="/assets/js/copy_code.js?v=c8a01c11a92744d44b093fc3bda915df" type="text/javascript"></script> <script defer src="/assets/js/jupyter_new_tab.js?v=896d254890d9b47f0281f63bfccf0dee"></script> <script async src="https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js"></script> <script async src="https://badge.dimensions.ai/badge.js"></script> <script defer src="https://cdn.jsdelivr.net/npm/medium-zoom@1.1.0/dist/medium-zoom.min.js" integrity="sha256-ZgMyDAIYDYGxbcpJcfUnYwNevG/xi9OHKaR/8GK+jWc=" crossorigin="anonymous"></script> <script defer src="/assets/al_img_tools/js/zoom.js"></script> <script defer src="/assets/js/progress-bar.js?v=499464c5c63ced6cf7ad62509f1e2610" type="text/javascript"></script> <script src="https://cdn.jsdelivr.net/npm/vanilla-back-to-top@7.2.1/dist/vanilla-back-to-top.min.js" integrity="sha256-uMJJ3EoTyfRBoTbR+lrfu1uRQ87RZG8AR3cVNuQVeFg=" crossorigin="anonymous"></script> <script>
+    addBackToTop();
+  </script> <script type="module" src="/assets/al_search/js/search/ninja-keys.min.js"></script> <ninja-keys hidebreadcrumbs noautoloadmdicons placeholder="Type to start searching"></ninja-keys> <script src="/assets/al_search/js/search-setup.js"></script> <script>
+// get the ninja-keys element
+const ninja = document.querySelector('ninja-keys');
+
+// add the home and posts menu items
+ninja.data = [{
+    id: "nav-about",
+    title: "about",
+    section: "Navigation",
+    handler: () => {
+      window.location.href = "/";
+    },
+  },{id: "nav-blog",
+          title: "blog",
+          description: "",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/blog/";
+          },
+        },{id: "nav-publications",
+          title: "publications",
+          description: "My publications. See ORCID or Google Scholar - more up to date.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/publications/";
+          },
+        },{id: "nav-projects",
+          title: "projects",
+          description: "Here are a few projects that I&#39;ve worked on from time to time... or more likely are half-finished!",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/projects/";
+          },
+        },{id: "nav-cv",
+          title: "CV",
+          description: "Please get in touch by email if you are interested in my CV.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/cv/";
+          },
+        },{id: "nav-teaching",
+          title: "teaching",
+          description: "Resources for classes and training material.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/teaching/";
+          },
+        },{id: "nav-bookmarks",
+          title: "bookmarks",
+          description: "Books, blogs, and links worth returning to.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/bookmarks/";
+          },
+        },{id: "post-installing-rdkit-from-source",
+        
+          title: "Installing RDKit from Source",
+        
+        description: "How to install RDKit from source in a conda environment.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2021/rdkit-install/";
+          
+        },
+      },{id: "post-setting-up-tensorflow-with-cuda-on-ubuntu",
+        
+          title: "Setting Up TensorFlow with CUDA on Ubuntu",
+        
+        description: "Step-by-step: TensorFlow with GPU support on Ubuntu 20.04.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2021/tensorflow-gpu-setup/";
+          
+        },
+      },{id: "post-how-to-use-the-ada-hpc-cluster",
+        
+          title: "How to Use the ADA HPC Cluster",
+        
+        description: "Guide to using the ADA high-performance computing cluster at UEA.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/ada-cluster/";
+          
+        },
+      },{id: "post-wget-cheatsheet",
+        
+          title: "wget Cheatsheet",
+        
+        description: "Common wget patterns for downloading data in bioinformatics.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/wget-cheatsheet/";
+          
+        },
+      },{id: "post-docker-notes",
+        
+          title: "Docker Notes",
+        
+        description: "Practical notes on using Docker for reproducible scientific computing.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/docker-notes/";
+          
+        },
+      },{id: "post-css-animations-and-filters",
+        
+          title: "CSS Animations and Filters",
+        
+        description: "Experimenting with CSS animations and image filter effects.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/css-animations/";
+          
+        },
+      },{id: "post-my-lab-books",
+        
+          title: "My Lab Books",
+        
+        description: "How I keep computational lab books using Jupyter notebooks.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/lab-books/";
+          
+        },
+      },{id: "post-genomics-and-compression-part-2",
+        
+          title: "Genomics and Compression: Part 2",
+        
+        description: "Genomics compression continued.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/genomics-compression-2/";
+          
+        },
+      },{id: "post-genomics-and-compression",
+        
+          title: "Genomics and Compression",
+        
+        description: "Exploring the relationship between genomic sequences and data compression.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/genomics-compression/";
+          
+        },
+      },{id: "post-bookmarks",
+        
+          title: "Bookmarks",
+        
+        description: "A curated list of links I have found useful.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/bookmarks/";
+          
+        },
+      },{id: "post-the-secret-santa-problem",
+        
+          title: "The Secret Santa Problem",
+        
+        description: "How many ways can n people exchange gifts without anyone drawing themselves?",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/secret-santa/";
+          
+        },
+      },{id: "post-the-ising-model",
+        
+          title: "The Ising Model",
+        
+        description: "The Ising model of ferromagnetism using Monte Carlo simulation.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/ising-model/";
+          
+        },
+      },{id: "post-some-cellular-automata",
+        
+          title: "Some Cellular Automata",
+        
+        description: "Exploring cellular automata: rule 110, Conway&#39;s Game of Life, and beyond.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/cellular-automata/";
+          
+        },
+      },{id: "post-coalgebra-lecture-2",
+        
+          title: "Coalgebra: Lecture 2",
+        
+        description: "Coalgebra lecture notes, part 2.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/coalgebra-2/";
+          
+        },
+      },{id: "post-coalgebra-lecture-1",
+        
+          title: "Coalgebra: Lecture 1",
+        
+        description: "Introduction to coalgebra — the algebraic dual of algebra.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/coalgebra-1/";
+          
+        },
+      },{id: "post-systems-biology-lecture-8-stochastic-gene-expression",
+        
+          title: "Systems Biology: Lecture 8 — Stochastic Gene Expression",
+        
+        description: "Causes and consequences of stochastic gene expression.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-8/";
+          
+        },
+      },{id: "post-systems-biology-lecture-7",
+        
+          title: "Systems Biology: Lecture 7",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 7.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-7/";
+          
+        },
+      },{id: "post-systems-biology-lecture-6",
+        
+          title: "Systems Biology: Lecture 6",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 6.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-6/";
+          
+        },
+      },{id: "post-systems-biology-lecture-5",
+        
+          title: "Systems Biology: Lecture 5",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 5.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-5/";
+          
+        },
+      },{id: "post-systems-biology-lecture-4",
+        
+          title: "Systems Biology: Lecture 4",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 4.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-4/";
+          
+        },
+      },{id: "post-systems-biology-lecture-3",
+        
+          title: "Systems Biology: Lecture 3",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 3.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-3/";
+          
+        },
+      },{id: "post-systems-biology-lecture-2",
+        
+          title: "Systems Biology: Lecture 2",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 2.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-2/";
+          
+        },
+      },{id: "post-systems-biology-lecture-1-gene-networks",
+        
+          title: "Systems Biology: Lecture 1 — Gene Networks",
+        
+        description: "Gene regulatory networks, network motifs, and cellular decision-making.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-1/";
+          
+        },
+      },{id: "post-systems-biology-lecture-0-what-is-systems-biology",
+        
+          title: "Systems Biology: Lecture 0 — What is Systems Biology?",
+        
+        description: "Lecture notes from MIT 8.591J Systems Biology. Overview, gene regulation, toggle switches, and repressilators.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-0/";
+          
+        },
+      },{id: "post-how-i-made-my-original-site",
+        
+          title: "How I Made My Original Site",
+        
+        description: "Notes on building my original blog with Jupyter notebooks and Jinja2.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/how-i-made-this-site/";
+          
+        },
+      },{id: "post-partition-numbers-part-2",
+        
+          title: "Partition Numbers: Part 2",
+        
+        description: "Partition numbers continued — generating functions and Euler&#39;s theorem.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-2/";
+          
+        },
+      },{id: "post-partition-numbers-and-infinite-series-part-2",
+        
+          title: "Partition Numbers and Infinite Series - Part 2",
+        
+        description: "",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-series-2/";
+          
+        },
+      },{id: "post-partition-numbers-and-infinite-series-part-1",
+        
+          title: "Partition Numbers and Infinite Series - Part 1",
+        
+        description: "",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-series-1/";
+          
+        },
+      },{id: "post-partition-numbers-part-1",
+        
+          title: "Partition Numbers: Part 1",
+        
+        description: "Counting the ways to write a number as a sum of positive integers.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-1/";
+          
+        },
+      },{id: "projects-project-1",
+          title: 'project 1',
+          description: "with background image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/1_project/";
+            },},{id: "projects-project-2",
+          title: 'project 2',
+          description: "a project with a background image and giscus comments",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/2_project/";
+            },},{id: "projects-project-3-with-very-long-name",
+          title: 'project 3 with very long name',
+          description: "a project that redirects to another website",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/3_project/";
+            },},{id: "projects-project-4",
+          title: 'project 4',
+          description: "another without an image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/4_project/";
+            },},{id: "projects-project-5",
+          title: 'project 5',
+          description: "a project with a background image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/5_project/";
+            },},{id: "projects-project-6",
+          title: 'project 6',
+          description: "a project with no image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/6_project/";
+            },},{id: "projects-project-7",
+          title: 'project 7',
+          description: "with background image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/7_project/";
+            },},{id: "projects-project-8",
+          title: 'project 8',
+          description: "an other project with a background image and giscus comments",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/8_project/";
+            },},{id: "projects-project-9",
+          title: 'project 9',
+          description: "another project with an image 🎉",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/9_project/";
+            },},{id: "teachings-applied-statistics",
+          title: 'Applied Statistics',
+          description: "This is a UEA masters&#39; course on introductory applied statistics, for data scientists, social scientists, and anyone who needs an introduction into statistics for applied sciences.",
+          section: "Teachings",handler: () => {
+              window.location.href = "/teachings/applied-statistics/";
+            },},{id: "teachings-metagenomics-and-metabolomics",
+          title: 'Metagenomics and Metabolomics',
+          description: "This course introduces the principles and practice of integrated metagenomics and metabolomics analysis, using a real-world dataset as a case study. We ran this course as part of a larger course in the GIBA network.",
+          section: "Teachings",handler: () => {
+              window.location.href = "/teachings/metagenomics-and-metabolomics/";
+            },},{
+        id: 'social-cv',
+        title: 'CV',
+        section: 'Socials',
+        handler: () => {
+          window.open("/assets/pdf/cv.pdf", "_blank");
+        },
+      },{
+        id: 'social-email',
+        title: 'email',
+        section: 'Socials',
+        handler: () => {
+          window.open("mailto:%77%62%6F%75%6C%74%6F%6E%31%32@%67%6D%61%69%6C.%63%6F%6D", "_blank");
+        },
+      },{
+        id: 'social-orcid',
+        title: 'ORCID',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://orcid.org/0000-0002-8258-4673", "_blank");
+        },
+      },{
+        id: 'social-rss',
+        title: 'RSS Feed',
+        section: 'Socials',
+        handler: () => {
+          window.open("/feed.xml", "_blank");
+        },
+      },{
+        id: 'social-scholar',
+        title: 'Google Scholar',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://scholar.google.com/citations?user=7m7OpkoAAAAJ&hl=en", "_blank");
+        },
+      },{
+        id: 'social-github',
+        title: 'GitHub',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://github.com/willboulton", "_blank");
+        },
+      },{
+        id: 'social-linkedin',
+        title: 'LinkedIn',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://www.linkedin.com/in/will-boulton-047738229", "_blank");
+        },
+      },{
+      id: 'light-theme',
+      title: 'Change theme to light',
+      description: 'Change the theme of the site to Light',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("light");
+      },
+    },
+    {
+      id: 'dark-theme',
+      title: 'Change theme to dark',
+      description: 'Change the theme of the site to Dark',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("dark");
+      },
+    },
+    {
+      id: 'system-theme',
+      title: 'Use system default theme',
+      description: 'Change the theme of the site to System Default',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("system");
+      },
+    },];
+
+</script> <script src="/assets/al_search/js/shortcut-key.js"></script> </body> </html>

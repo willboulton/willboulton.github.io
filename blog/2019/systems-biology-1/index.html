@@ -1,0 +1,521 @@
+<!DOCTYPE html> <html lang="en"> <head> <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"> <meta charset="utf-8"> <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"> <meta http-equiv="X-UA-Compatible" content="IE=edge"> <title> Systems Biology: Lecture 1 — Gene Networks | Will Boulton </title> <meta name="author" content="Will Boulton"> <meta name="description" content="Gene regulatory networks, network motifs, and cellular decision-making."> <meta name="keywords" content="bioinformatics, metagenomics, algal genetics, computational biology, phylogenetics, microbial ecology, numerical ecology, mathematics and statistics, Python, Bash, C++, R, Linux, HPC, Nextflow, Snakemake"> <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; font-src 'self' data: https:; media-src 'self' https:; frame-src 'self' https:; connect-src 'self' https:;"> <style>
+  :root {
+    --max-content-width: 930px;
+  }
+</style> <link rel="stylesheet" href="/assets/css/tailwind.css?v=50c64c15cbb9fd1ce6056fdb8bcb4b62"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css" integrity="sha256-MVopmdyC2tYTiJ8wlktf0uh0v4NgT+vNdyVFepi7Q0c=" crossorigin="anonymous"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/academicons@1.9.5/css/academicons.min.css" integrity="sha256-SzrCOBJbGVFMahewkgjwnApaV2+av1DwMAA+/QGLyZw=" crossorigin="anonymous"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/scholar-icons@1.0.3/css/scholar-icons.css" integrity="sha256-VY3hHVj/hNX3fYG6wtbA6TcKJQl7+FthzGSyIB64klY=" crossorigin="anonymous"> <link defer rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:100,300,400,500,700|Material+Icons&amp;display=swap"> <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-github.css?v=591dab5a4e56573bf4ef7fd332894c99" media="" id="highlight_theme_light"> <link rel="shortcut icon" href="/assets/img/favicon.svg?v=b9938bb1e09f357c831089711e23be8d"> <link rel="stylesheet" href="/assets/css/main.css?v=e272beb2a356f3d9abedbe97e457f5c2"> <link rel="canonical" href="https://willboulton.github.io/blog/2019/systems-biology-1/"> <script src="/assets/js/theme.js?v=7af685e2ba20b37fef545c97b8064050"></script> <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-native.css?v=5847e5ed4a4568527aa6cfab446049ca" media="none" id="highlight_theme_dark"> <script>
+    initTheme();
+  </script> </head> <body class="fixed-top-nav "> <header> <nav id="navbar" class="navbar navbar-light navbar-expand-sm fixed-top" role="navigation"> <div class="container"> <a class="navbar-brand title font-weight-lighter" href="/"> <span class="font-weight-bold">Will</span> Boulton </a> <button class="navbar-toggler collapsed navbar-toggler-main" type="button" data-nav-toggle="navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation"> <span class="sr-only">Toggle navigation</span> <span class="icon-bar top-bar"></span> <span class="icon-bar middle-bar"></span> <span class="icon-bar bottom-bar"></span> </button> <div class="collapse navbar-collapse navbar-collapse-main" id="navbarNav"> <ul class="navbar-nav navbar-menu-list flex-nowrap"> <li class="nav-item "> <a class="nav-link" href="/">about </a> </li> <li class="nav-item active"> <a class="nav-link" href="/blog/">blog </a> </li> <li class="nav-item "> <a class="nav-link" href="/publications/">publications </a> </li> <li class="nav-item "> <a class="nav-link" href="/projects/">projects </a> </li> <li class="nav-item "> <a class="nav-link" href="/cv/">CV </a> </li> <li class="nav-item "> <a class="nav-link" href="/teaching/">teaching </a> </li> <li class="nav-item "> <a class="nav-link" href="/bookmarks/">bookmarks </a> </li> <li class="nav-item"> <button id="search-toggle" type="button" title="Search" aria-label="Open search"> <span class="nav-link">ctrl k <i class="fa-solid fa-magnifying-glass"></i></span> </button> </li> <li class="toggle-container"> <button id="light-toggle" type="button" title="Change theme" aria-label="Change color theme"> <i class="fa-half-sun-moon" id="light-toggle-system"></i> <i class="fa-solid fa-moon" id="light-toggle-dark"></i> <i class="fa-solid fa-sun" id="light-toggle-light"></i> </button> </li> </ul> </div> </div> </nav> <progress id="progress" value="0"> <div class="progress-container"> <span class="progress-bar"></span> </div> </progress> </header> <div class="container mt-5" role="main"> <div class="post"> <header class="post-header"> <h1 class="post-title">Systems Biology: Lecture 1 — Gene Networks</h1> <p class="post-meta"> Created on January 08, 2019 </p> <p class="post-tags"> <a href="/blog/2019"> <i class="fa-solid fa-calendar fa-sm"></i> 2019 </a>   ·   <a href="/blog/tag/biology"> <i class="fa-solid fa-hashtag fa-sm"></i> biology</a>   <a href="/blog/tag/systems-biology"> <i class="fa-solid fa-hashtag fa-sm"></i> systems-biology</a> </p> </header> <article class="post-content"> <div id="markdown-content"> <h1 id="systems-biology-lecture-1">Systems Biology Lecture 1</h1> <h3 id="topics-for-this-lecture">Topics for this lecture</h3> <ul> <li>Michaelis-Menten kinetics</li> <li>Activator-inhibitor curve</li> <li>Input function</li> <li>Coorperativity</li> <li>Ultrasensitivity (molecular titration) work done by Nick Buchler</li> <li>Response time ~ cell generation time</li> </ul> <h3 id="michaelis-mentens-equation">Michaelis-Mentens Equation</h3> <p>Chemists will use [X] for concentration of X. This is very boring so we’ll skip this and you can tell from context whether X is refering to X itself or the conc. of X.</p> <p>A prototypical chemical equation for an enzyme catalysing the conversation of a substrate into a product is given by:</p> \[E + S \leftrightharpoons ES \rightarrow E + P\] <p>Here, these reactions have forward and backward equilibrium constants given by:</p> <ul> <li> <p>$ E + S \rightarrow ES $ with rate constant $k_f$</p> </li> <li> <p>$ ES \rightarrow E + S $ with rate constant $k_r$</p> </li> <li> <p>$ ES \rightarrow E + P $ with rate constant $k_{cat}$</p> </li> </ul> <p>This means we can set up a bunch of differential equations (using the law of mass action):</p> <ol> <li> <p>$ \frac{d(ES)}{dt} = k_f \times E \times S - (k_r + k_{cat}) \times (ES)$</p> </li> <li> <p>$ \frac{dE}{dt} = -k_f \times E \times S + (k_r + k_{cat}) \times (ES)$</p> </li> <li> <p>$ \frac{dS}{dt} = -k_f \times E \times S + k_r \times (ES)$</p> </li> <li> <p>$ \frac{dP}{dt} = k_{cat} \times (ES)$</p> </li> </ol> <p>Here, (ES) stands for the (concentration of) enzyme-substrate complex - not the product E times S. Don’t get confused by this!</p> <p>We will also define another constant:</p> \[K_d = k_r/k_f\] <p>called the <em>dissociation constant</em> which has dimensions in units of [Conc] (as you can see from dimensional analysis of the above equations).</p> <ul> <li> <p>$\text{forward rate} = k_f[E][S]$</p> </li> <li> <p>$\text{reverse rate} = k_r[ES]$</p> </li> </ul> <p>This constant determines how much the reaction is going in the reverse direction compared to the forwards direction.</p> <h4 id="first-thoughts-about-these-equations">First thoughts about these equations</h4> <ol> <li> <p>If you add equations 1 and 2 together, you get that $d[E]_{T}/dt = 0$ i.e. $[E]_T$ is constant, which is kind of obvious; enzyme does not get used up in a reaction so the total amount (in either the bound or unbound state) must be conserved. The subscript T stands for “total”, and means the total concentration of that substance, both in the bound and unbound state. So for example $[S]_T = [S] + [ES]$.</p> </li> <li> <p>The equations are nonlinear, so it would seem hard to get a closed form solution in terms of standard functions. In fact, there <em>is</em> a closed form solution in terms of the Lambert W-function, but I will leave this for later! It is a surprising fact.</p> </li> </ol> <p>To get some intuition, we are going to do some limits, and plot some graphs. We’re also going to ignore the product-forming reaction, which means setting $k_{cat} = 0$.</p> <p>Firstly, we want to define a fraction $ f_B = \frac{ES}{E+ES}$, the fraction of the enzyme which is bound.</p> <h4 id="four-limit-practice-questions">Four limit practice questions</h4> <ol> <li> <p>$[S]_T \rightarrow 0$, $f_B \rightarrow 0$ Intuitively, when there is no substrate, none of the enzyme will be bound.</p> </li> <li> <p>$[S]_T \rightarrow \infty$, $f_B \rightarrow 1$ When you have loads and loads of substrate, all the enzyme will be bound.</p> </li> <li> <p>$[E]_T \rightarrow 0$, $f_B \rightarrow \frac{1}{1 + K_d/S}$ This is the hardest one. Imagine having a single molecule of the enzyme. Note that this is going to be proportional to the We will prove this mathematically by using L’Hopital’s rule, but for now just note that the dependence on $K_d/S$ needs to be true by dimensional analysis.</p> </li> <li> <p>$[E]_T \rightarrow \infty$, $f_B \rightarrow 0$ When you have loads of enzyme, way more than substrate, barely any of it will be bound, even if all the substrate is bound.</p> </li> </ol> <h4 id="redo-this-because-it-is-wrong">REDO THIS BECAUSE IT IS WRONG!</h4> <p>A note on part 3. We are going to prove this rigourously by looking at the differential equations and then using L’Hopital’s rule. However, it is also instructive to do this in another way, which may be less rigourous, but is also much faster and more broadly applicable; dimensional analysis. Imagine we only have 1 molecule of enzyme in an otherwise plentiful supply of substrate, and we want to know $f_B$, which essentially means the proportion of the time that our molecule is in the bound state. Collisions are more likely to occur when the concentration of $S$ is higher, in fact we can be more precise and say that this will be proportional to $\sqrt{S}$. (Why? Because…) So $f_B \propto \sqrt{S}$. Also note that it will certainly depend on the forewards and backwards rates, increasing with the forewards rate since that drives the binding of enzyme, and decreasing with the backwards rate. So since $K_d$ is (one over) the ratio of these quantities, and to get the dimensions to work out, we can guess that $f_B \propto \sqrt{S/K_d}$. There might be a constant of proportionality, but let’s just guess that this is $1$.</p> <p>To prove the rigourous way, let’s use L’Hopital’s rule, which in this case says that:</p> \[\lim_{E\to 0}f_B = \frac{\lim_{E\to 0}ES}{\lim_{E\to 0}ES + E} = \frac{\lim_{E\to 0}d(ES)/dE}{\lim_{E\to 0}d(ES)/dE + dE/dE}\] <p>To evaluate $\frac{d(ES)}{dE}$, we can use the chain rule, “dividing” both sides by $dt$, and then using equations 1 and 2 to get $\frac{k_f \times E \times S}{k_r \times (ES)}$. We can see that our limit $L$ must satisfy the following equation:</p> <p>\(L = \lim_{E \to 0}\frac{d(ES)}{dE} = \frac{k_f \times E \times S}{k_r \times (ES)} = \frac{S}{K_d \times L}\).</p> <p>From this, we get that $L = \sqrt{S/K_d}$, and therefore that</p> \[f_B = \frac{\sqrt{S/K_d}}{1 + \sqrt{S/K_d}} = \frac{1}{1 + \sqrt{K_d/S}}\] <h4 id="some-maths-to-solve-part-3">Some maths to solve part 3</h4> <p>Let’s have a look at this question in a bit more detail. From equation 1, $d(ES)/dt = 0$ when $$</p> <h4 id="problems-with-michaelis-mentens">Problems with Michaelis-Mentens</h4> <ol> <li> <p>The equation $ES \rightarrow E + P$ <em>always</em> has a reverse rate - even if very small. In MM kinetics, the reverse rate is exactly $0$, which is thermodynamically not actually possible. $P$ can <em>always</em> turn back into $S$, even if only a little bit.</p> </li> <li> <p>Note - the enzyme will not change the equilibrium ratio of $S$ to $P$, it will just speed up the reaction by lowering the activation energy ($\Delta G$). No reaction will have a 100% forwards reaction! This is just saying point 1 again, but it is important to note.</p> </li> <li> <p>So in theory MM may not be applicable in scenarios where the equilibrium is not very far to the right.</p> </li> </ol> <h4 id="velocity">Velocity</h4> <p>\(v = \frac{S}{S + K_M}V_{max}\).</p> <p>Here we have a new quantity, the <em>Michaelis constant</em>, $K_M$, which is defined as $\frac{k_{cat} + k_r}{k_f}$, which is basically just the dissociation constant from earlier, but now for a non-zero $k_{cat}$.</p> <p>We also have a new quantity, $V_{max}$, which is defined as the rate of product formation at saturation of substrate, i.e. \(V_{max} = \max_{S}\frac{dP}{dt} = \lim_{S \to \infty}\frac{dP}{dt}\).</p> <h3 id="simple-models-of-gene-expression">Simple Models of Gene Expression</h3> <h4 id="first-model-of-activation">First model of activation</h4> <p>$X \rightarrow Y$</p> <p>$X$ is a gene which produces some protein $X^<em>$, which binds near to the promoter of $Y$ to activate it. Given some exogenous signal, $X$ will be activated, possibly within the timescale of a second, and $X^</em>$ may start being produced to an equilibrium amount within the timescale of a few seconds. A lot of the time we might just forget about $X^<em>$, since it gets produced quickly, and we’re not really interested in it per se; we only really care about the effect of the activation levels of $X$ and expression levels of $Y$, and may equivocate $X$ and $X^</em>$, and $Y$ and $Y^*$.</p> <p>Let’s make a model for expression levels of $Y$ (or $Y^<em>$) as $\dot{Y} = f(X^</em>) - \alpha Y$. The rate $\alpha = \alpha_{deg} + \alpha_{dil}$, i.e. this damping factor comes from degredation, and also cell growth, which acts like dilution. If we treat the function $f$ as just a constant, $\beta$, then the solution to this equation is just exponential plateauing to a non-zero value.</p> \[\frac{d(Ye^{\alpha t})}{dt} = \beta e^{\alpha t}\] \[Y = \frac{\beta}{\alpha} + Ce^{-\alpha t}\] <h4 id="dependance-of-y-on-x">Dependance of $Y$ on $X$</h4> <h4 id="cooperative-binding">Cooperative Binding</h4> <p>In our last model, we get $Y$ level depending on $X$, very much like Michaelis Mentens velocity. Can we make this a bit faster?</p> <p>We’d like something a bit more like $f(X) = \frac{X^n}{K^n + X^n}$, which gets faster as $X$ increases. We can get this through cooperative binding. There’s also an alternative, which produces ultrasensitivity without cooperativity…</p> <p>$XW \leftrightharpoons X + W \rightarrow Y$</p> <p>For some values of $K_W$, $K_d$, $W_T$, we can get it so that $Y$ starts being expressed only once $X$ reaches some threshold value $W_T$.</p> <p>This is called <em>molecular titration</em>, and we’ll have a look at it in the start of the next lecture.</p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">matplotlib.pyplot</span> <span class="k">as</span> <span class="n">plt</span>
+<span class="kn">import</span> <span class="n">numpy</span> <span class="k">as</span> <span class="n">np</span>
+<span class="kn">import</span> <span class="n">ipywidgets</span>
+</code></pre></div></div> </div> </article> <br> <hr> <br> <h2 class="text-3xl font-semibold mb-4 mt-12">Enjoy Reading This Article?</h2> <p class="mb-2">Here are some more articles you might like to read next:</p> <ul class="list-disc pl-7 my-3 space-y-2 marker:text-[var(--global-theme-color)]"> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2021/rdkit-install/">Installing RDKit from Source</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2021/tensorflow-gpu-setup/">Setting Up TensorFlow with CUDA on Ubuntu</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/ada-cluster/">How to Use the ADA HPC Cluster</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/wget-cheatsheet/">wget Cheatsheet</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/docker-notes/">Docker Notes</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/css-animations/">CSS Animations and Filters</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/lab-books/">My Lab Books</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/genomics-compression-2/">Genomics and Compression: Part 2</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/genomics-compression/">Genomics and Compression</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/bookmarks/">Bookmarks</a> </li> </ul> </div> </div> <footer class="fixed-bottom" role="contentinfo"> <div class="container mt-0"> © Copyright 2026 Will Boulton. </div> </footer> <script>
+  window.alFolio = {
+    compatBootstrap: false
+  };
+</script> <script src="/assets/js/nav-toggle.js?v=141bd79a73ebc0f0b6ea58e440ae79fc"></script> <script defer src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js" integrity="sha256-Nn1q/fx0H7SNLZMQ5Hw5JLaTRZp0yILA/FRexe19VdI=" crossorigin="anonymous"></script> <script defer src="https://cdn.jsdelivr.net/npm/imagesloaded@5.0.0/imagesloaded.pkgd.min.js" integrity="sha256-htrLFfZJ6v5udOG+3kNLINIKh2gvoKqwEhHYfTTMICc=" crossorigin="anonymous"></script> <script defer src="/assets/js/masonry.js?v=e49affc7bd2646f6acdad1dbe02c2359" type="text/javascript"></script> <script defer type="text/javascript" id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script> <script src="/assets/al_math/js/mathjax-setup.js"></script> <script src="/assets/js/tooltips-setup.js?v=fe487e99db6c43751e6e7bdb2d6a0611"></script> <script src="/assets/js/no_defer.js?v=53b1b1a645525975c963ce8bf8bfefcf"></script> <script defer src="/assets/js/common.js?v=87baac90f765f2f3362dcf6aaf312a8a"></script> <script defer src="/assets/js/copy_code.js?v=c8a01c11a92744d44b093fc3bda915df" type="text/javascript"></script> <script defer src="/assets/js/jupyter_new_tab.js?v=896d254890d9b47f0281f63bfccf0dee"></script> <script async src="https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js"></script> <script async src="https://badge.dimensions.ai/badge.js"></script> <script defer src="https://cdn.jsdelivr.net/npm/medium-zoom@1.1.0/dist/medium-zoom.min.js" integrity="sha256-ZgMyDAIYDYGxbcpJcfUnYwNevG/xi9OHKaR/8GK+jWc=" crossorigin="anonymous"></script> <script defer src="/assets/al_img_tools/js/zoom.js"></script> <script defer src="/assets/js/progress-bar.js?v=499464c5c63ced6cf7ad62509f1e2610" type="text/javascript"></script> <script src="https://cdn.jsdelivr.net/npm/vanilla-back-to-top@7.2.1/dist/vanilla-back-to-top.min.js" integrity="sha256-uMJJ3EoTyfRBoTbR+lrfu1uRQ87RZG8AR3cVNuQVeFg=" crossorigin="anonymous"></script> <script>
+    addBackToTop();
+  </script> <script type="module" src="/assets/al_search/js/search/ninja-keys.min.js"></script> <ninja-keys hidebreadcrumbs noautoloadmdicons placeholder="Type to start searching"></ninja-keys> <script src="/assets/al_search/js/search-setup.js"></script> <script>
+// get the ninja-keys element
+const ninja = document.querySelector('ninja-keys');
+
+// add the home and posts menu items
+ninja.data = [{
+    id: "nav-about",
+    title: "about",
+    section: "Navigation",
+    handler: () => {
+      window.location.href = "/";
+    },
+  },{id: "nav-blog",
+          title: "blog",
+          description: "",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/blog/";
+          },
+        },{id: "nav-publications",
+          title: "publications",
+          description: "My publications. See ORCID or Google Scholar - more up to date.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/publications/";
+          },
+        },{id: "nav-projects",
+          title: "projects",
+          description: "Here are a few projects that I&#39;ve worked on from time to time... or more likely are half-finished!",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/projects/";
+          },
+        },{id: "nav-cv",
+          title: "CV",
+          description: "Please get in touch by email if you are interested in my CV.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/cv/";
+          },
+        },{id: "nav-teaching",
+          title: "teaching",
+          description: "Resources for classes and training material.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/teaching/";
+          },
+        },{id: "nav-bookmarks",
+          title: "bookmarks",
+          description: "Books, blogs, and links worth returning to.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/bookmarks/";
+          },
+        },{id: "post-installing-rdkit-from-source",
+        
+          title: "Installing RDKit from Source",
+        
+        description: "How to install RDKit from source in a conda environment.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2021/rdkit-install/";
+          
+        },
+      },{id: "post-setting-up-tensorflow-with-cuda-on-ubuntu",
+        
+          title: "Setting Up TensorFlow with CUDA on Ubuntu",
+        
+        description: "Step-by-step: TensorFlow with GPU support on Ubuntu 20.04.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2021/tensorflow-gpu-setup/";
+          
+        },
+      },{id: "post-how-to-use-the-ada-hpc-cluster",
+        
+          title: "How to Use the ADA HPC Cluster",
+        
+        description: "Guide to using the ADA high-performance computing cluster at UEA.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/ada-cluster/";
+          
+        },
+      },{id: "post-wget-cheatsheet",
+        
+          title: "wget Cheatsheet",
+        
+        description: "Common wget patterns for downloading data in bioinformatics.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/wget-cheatsheet/";
+          
+        },
+      },{id: "post-docker-notes",
+        
+          title: "Docker Notes",
+        
+        description: "Practical notes on using Docker for reproducible scientific computing.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/docker-notes/";
+          
+        },
+      },{id: "post-css-animations-and-filters",
+        
+          title: "CSS Animations and Filters",
+        
+        description: "Experimenting with CSS animations and image filter effects.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/css-animations/";
+          
+        },
+      },{id: "post-my-lab-books",
+        
+          title: "My Lab Books",
+        
+        description: "How I keep computational lab books using Jupyter notebooks.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/lab-books/";
+          
+        },
+      },{id: "post-genomics-and-compression-part-2",
+        
+          title: "Genomics and Compression: Part 2",
+        
+        description: "Genomics compression continued.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/genomics-compression-2/";
+          
+        },
+      },{id: "post-genomics-and-compression",
+        
+          title: "Genomics and Compression",
+        
+        description: "Exploring the relationship between genomic sequences and data compression.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/genomics-compression/";
+          
+        },
+      },{id: "post-bookmarks",
+        
+          title: "Bookmarks",
+        
+        description: "A curated list of links I have found useful.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/bookmarks/";
+          
+        },
+      },{id: "post-the-secret-santa-problem",
+        
+          title: "The Secret Santa Problem",
+        
+        description: "How many ways can n people exchange gifts without anyone drawing themselves?",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/secret-santa/";
+          
+        },
+      },{id: "post-the-ising-model",
+        
+          title: "The Ising Model",
+        
+        description: "The Ising model of ferromagnetism using Monte Carlo simulation.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/ising-model/";
+          
+        },
+      },{id: "post-some-cellular-automata",
+        
+          title: "Some Cellular Automata",
+        
+        description: "Exploring cellular automata: rule 110, Conway&#39;s Game of Life, and beyond.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/cellular-automata/";
+          
+        },
+      },{id: "post-coalgebra-lecture-2",
+        
+          title: "Coalgebra: Lecture 2",
+        
+        description: "Coalgebra lecture notes, part 2.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/coalgebra-2/";
+          
+        },
+      },{id: "post-coalgebra-lecture-1",
+        
+          title: "Coalgebra: Lecture 1",
+        
+        description: "Introduction to coalgebra — the algebraic dual of algebra.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/coalgebra-1/";
+          
+        },
+      },{id: "post-systems-biology-lecture-8-stochastic-gene-expression",
+        
+          title: "Systems Biology: Lecture 8 — Stochastic Gene Expression",
+        
+        description: "Causes and consequences of stochastic gene expression.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-8/";
+          
+        },
+      },{id: "post-systems-biology-lecture-7",
+        
+          title: "Systems Biology: Lecture 7",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 7.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-7/";
+          
+        },
+      },{id: "post-systems-biology-lecture-6",
+        
+          title: "Systems Biology: Lecture 6",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 6.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-6/";
+          
+        },
+      },{id: "post-systems-biology-lecture-5",
+        
+          title: "Systems Biology: Lecture 5",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 5.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-5/";
+          
+        },
+      },{id: "post-systems-biology-lecture-4",
+        
+          title: "Systems Biology: Lecture 4",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 4.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-4/";
+          
+        },
+      },{id: "post-systems-biology-lecture-3",
+        
+          title: "Systems Biology: Lecture 3",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 3.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-3/";
+          
+        },
+      },{id: "post-systems-biology-lecture-2",
+        
+          title: "Systems Biology: Lecture 2",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 2.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-2/";
+          
+        },
+      },{id: "post-systems-biology-lecture-1-gene-networks",
+        
+          title: "Systems Biology: Lecture 1 — Gene Networks",
+        
+        description: "Gene regulatory networks, network motifs, and cellular decision-making.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-1/";
+          
+        },
+      },{id: "post-systems-biology-lecture-0-what-is-systems-biology",
+        
+          title: "Systems Biology: Lecture 0 — What is Systems Biology?",
+        
+        description: "Lecture notes from MIT 8.591J Systems Biology. Overview, gene regulation, toggle switches, and repressilators.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-0/";
+          
+        },
+      },{id: "post-how-i-made-my-original-site",
+        
+          title: "How I Made My Original Site",
+        
+        description: "Notes on building my original blog with Jupyter notebooks and Jinja2.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/how-i-made-this-site/";
+          
+        },
+      },{id: "post-partition-numbers-part-2",
+        
+          title: "Partition Numbers: Part 2",
+        
+        description: "Partition numbers continued — generating functions and Euler&#39;s theorem.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-2/";
+          
+        },
+      },{id: "post-partition-numbers-and-infinite-series-part-2",
+        
+          title: "Partition Numbers and Infinite Series - Part 2",
+        
+        description: "",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-series-2/";
+          
+        },
+      },{id: "post-partition-numbers-and-infinite-series-part-1",
+        
+          title: "Partition Numbers and Infinite Series - Part 1",
+        
+        description: "",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-series-1/";
+          
+        },
+      },{id: "post-partition-numbers-part-1",
+        
+          title: "Partition Numbers: Part 1",
+        
+        description: "Counting the ways to write a number as a sum of positive integers.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-1/";
+          
+        },
+      },{id: "projects-project-1",
+          title: 'project 1',
+          description: "with background image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/1_project/";
+            },},{id: "projects-project-2",
+          title: 'project 2',
+          description: "a project with a background image and giscus comments",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/2_project/";
+            },},{id: "projects-project-3-with-very-long-name",
+          title: 'project 3 with very long name',
+          description: "a project that redirects to another website",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/3_project/";
+            },},{id: "projects-project-4",
+          title: 'project 4',
+          description: "another without an image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/4_project/";
+            },},{id: "projects-project-5",
+          title: 'project 5',
+          description: "a project with a background image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/5_project/";
+            },},{id: "projects-project-6",
+          title: 'project 6',
+          description: "a project with no image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/6_project/";
+            },},{id: "projects-project-7",
+          title: 'project 7',
+          description: "with background image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/7_project/";
+            },},{id: "projects-project-8",
+          title: 'project 8',
+          description: "an other project with a background image and giscus comments",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/8_project/";
+            },},{id: "projects-project-9",
+          title: 'project 9',
+          description: "another project with an image 🎉",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/9_project/";
+            },},{id: "teachings-applied-statistics",
+          title: 'Applied Statistics',
+          description: "This is a UEA masters&#39; course on introductory applied statistics, for data scientists, social scientists, and anyone who needs an introduction into statistics for applied sciences.",
+          section: "Teachings",handler: () => {
+              window.location.href = "/teachings/applied-statistics/";
+            },},{id: "teachings-metagenomics-and-metabolomics",
+          title: 'Metagenomics and Metabolomics',
+          description: "This course introduces the principles and practice of integrated metagenomics and metabolomics analysis, using a real-world dataset as a case study. We ran this course as part of a larger course in the GIBA network.",
+          section: "Teachings",handler: () => {
+              window.location.href = "/teachings/metagenomics-and-metabolomics/";
+            },},{
+        id: 'social-cv',
+        title: 'CV',
+        section: 'Socials',
+        handler: () => {
+          window.open("/assets/pdf/cv.pdf", "_blank");
+        },
+      },{
+        id: 'social-email',
+        title: 'email',
+        section: 'Socials',
+        handler: () => {
+          window.open("mailto:%77%62%6F%75%6C%74%6F%6E%31%32@%67%6D%61%69%6C.%63%6F%6D", "_blank");
+        },
+      },{
+        id: 'social-orcid',
+        title: 'ORCID',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://orcid.org/0000-0002-8258-4673", "_blank");
+        },
+      },{
+        id: 'social-rss',
+        title: 'RSS Feed',
+        section: 'Socials',
+        handler: () => {
+          window.open("/feed.xml", "_blank");
+        },
+      },{
+        id: 'social-scholar',
+        title: 'Google Scholar',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://scholar.google.com/citations?user=7m7OpkoAAAAJ&hl=en", "_blank");
+        },
+      },{
+        id: 'social-github',
+        title: 'GitHub',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://github.com/willboulton", "_blank");
+        },
+      },{
+        id: 'social-linkedin',
+        title: 'LinkedIn',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://www.linkedin.com/in/will-boulton-047738229", "_blank");
+        },
+      },{
+      id: 'light-theme',
+      title: 'Change theme to light',
+      description: 'Change the theme of the site to Light',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("light");
+      },
+    },
+    {
+      id: 'dark-theme',
+      title: 'Change theme to dark',
+      description: 'Change the theme of the site to Dark',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("dark");
+      },
+    },
+    {
+      id: 'system-theme',
+      title: 'Use system default theme',
+      description: 'Change the theme of the site to System Default',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("system");
+      },
+    },];
+
+</script> <script src="/assets/al_search/js/shortcut-key.js"></script> </body> </html>

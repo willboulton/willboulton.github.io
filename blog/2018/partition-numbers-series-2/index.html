@@ -1,0 +1,537 @@
+<!DOCTYPE html> <html lang="en"> <head> <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"> <meta charset="utf-8"> <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"> <meta http-equiv="X-UA-Compatible" content="IE=edge"> <title> Partition Numbers and Infinite Series - Part 2 | Will Boulton </title> <meta name="author" content="Will Boulton"> <meta name="description" content="Personal site of Dr Will Boulton — bioinformatician working in metagenomics, phylogenetics, algal genetics, and microbial and numerical ecology. "> <meta name="keywords" content="bioinformatics, metagenomics, algal genetics, computational biology, phylogenetics, microbial ecology, numerical ecology, mathematics and statistics, Python, Bash, C++, R, Linux, HPC, Nextflow, Snakemake"> <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; font-src 'self' data: https:; media-src 'self' https:; frame-src 'self' https:; connect-src 'self' https:;"> <style>
+  :root {
+    --max-content-width: 930px;
+  }
+</style> <link rel="stylesheet" href="/assets/css/tailwind.css?v=50c64c15cbb9fd1ce6056fdb8bcb4b62"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css" integrity="sha256-MVopmdyC2tYTiJ8wlktf0uh0v4NgT+vNdyVFepi7Q0c=" crossorigin="anonymous"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/academicons@1.9.5/css/academicons.min.css" integrity="sha256-SzrCOBJbGVFMahewkgjwnApaV2+av1DwMAA+/QGLyZw=" crossorigin="anonymous"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/scholar-icons@1.0.3/css/scholar-icons.css" integrity="sha256-VY3hHVj/hNX3fYG6wtbA6TcKJQl7+FthzGSyIB64klY=" crossorigin="anonymous"> <link defer rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:100,300,400,500,700|Material+Icons&amp;display=swap"> <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-github.css?v=591dab5a4e56573bf4ef7fd332894c99" media="" id="highlight_theme_light"> <link rel="shortcut icon" href="/assets/img/favicon.svg?v=b9938bb1e09f357c831089711e23be8d"> <link rel="stylesheet" href="/assets/css/main.css?v=e272beb2a356f3d9abedbe97e457f5c2"> <link rel="canonical" href="https://willboulton.github.io/blog/2018/partition-numbers-series-2/"> <script src="/assets/js/theme.js?v=7af685e2ba20b37fef545c97b8064050"></script> <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-native.css?v=5847e5ed4a4568527aa6cfab446049ca" media="none" id="highlight_theme_dark"> <script>
+    initTheme();
+  </script> </head> <body class="fixed-top-nav "> <header> <nav id="navbar" class="navbar navbar-light navbar-expand-sm fixed-top" role="navigation"> <div class="container"> <a class="navbar-brand title font-weight-lighter" href="/"> <span class="font-weight-bold">Will</span> Boulton </a> <button class="navbar-toggler collapsed navbar-toggler-main" type="button" data-nav-toggle="navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation"> <span class="sr-only">Toggle navigation</span> <span class="icon-bar top-bar"></span> <span class="icon-bar middle-bar"></span> <span class="icon-bar bottom-bar"></span> </button> <div class="collapse navbar-collapse navbar-collapse-main" id="navbarNav"> <ul class="navbar-nav navbar-menu-list flex-nowrap"> <li class="nav-item "> <a class="nav-link" href="/">about </a> </li> <li class="nav-item active"> <a class="nav-link" href="/blog/">blog </a> </li> <li class="nav-item "> <a class="nav-link" href="/publications/">publications </a> </li> <li class="nav-item "> <a class="nav-link" href="/projects/">projects </a> </li> <li class="nav-item "> <a class="nav-link" href="/cv/">CV </a> </li> <li class="nav-item "> <a class="nav-link" href="/teaching/">teaching </a> </li> <li class="nav-item "> <a class="nav-link" href="/bookmarks/">bookmarks </a> </li> <li class="nav-item"> <button id="search-toggle" type="button" title="Search" aria-label="Open search"> <span class="nav-link">ctrl k <i class="fa-solid fa-magnifying-glass"></i></span> </button> </li> <li class="toggle-container"> <button id="light-toggle" type="button" title="Change theme" aria-label="Change color theme"> <i class="fa-half-sun-moon" id="light-toggle-system"></i> <i class="fa-solid fa-moon" id="light-toggle-dark"></i> <i class="fa-solid fa-sun" id="light-toggle-light"></i> </button> </li> </ul> </div> </div> </nav> <progress id="progress" value="0"> <div class="progress-container"> <span class="progress-bar"></span> </div> </progress> </header> <div class="container mt-5" role="main"> <div class="post"> <header class="post-header"> <h1 class="post-title">Partition Numbers and Infinite Series - Part 2</h1> <p class="post-meta"> Created on October 13, 2018 </p> <p class="post-tags"> <a href="/blog/2018"> <i class="fa-solid fa-calendar fa-sm"></i> 2018 </a>   ·   <a href="/blog/tag/maths"> <i class="fa-solid fa-hashtag fa-sm"></i> maths</a>   <a href="/blog/tag/combinatorics"> <i class="fa-solid fa-hashtag fa-sm"></i> combinatorics</a> </p> </header> <article class="post-content"> <div id="markdown-content"> <p> In the last post, we looked at partition numbers, and found a load of interesting patterns, some of which we could check up to about 100. But we never managed to prove that any of these patterns always worked - and without doing that, our results aren't anything more substantial than just a few interesting observations and guesses. In this post, we'll look at a very powerful method which can actually prove (sort of) one of the interesting things we discovered from last time; that \(d(n)\) (the number of distinct ways of partitioning n) was always equal to \(o(n)\), the number of ways of partitioning n with only odd numbers. </p> <h4 id="sequences-and-series">Sequences and Series</h4> <p>You probably remember what sequences are from GCSE; they’re lists of numbers that go on forever. Here are a few examples:</p> <ul> <li> \(1, 2, 3, 4, 5, 6, 7, ...\) The natural numbers </li> <li> \(1, 3, 5, 7, 9, 11, 13, ...\) The odd numbers </li> <li> \(1, 4, 9, 16, 25, 36, ...\) The square numbers </li> <li> \(2, 3, 5, 7, 11, 13, ...\) The prime numbers </li> <li> \(5, 1, 5, 2, 5, 6, 7, ...\) Just a random sequence I've come up with that doesn't have a logical pattern </li> </ul> <p> In GCSE, you sometimes had to come up with a formula for the nth term of a sequence, for example for the odd numbers, the nth term is given by \(a_n = 2n - 1\), and for the square numbers \(a_n = n^2\). Right now, we're interested in various kinds of partition numbers, which means we should probably care about their sequences: </p> <ul> <li>\(\) Normal partition numbers</li> <li>\(\) Odd partitions</li> <li>\(\)Distinct partitions</li> <li>\(\)Sums of 2 squares</li> <li>\(\)Sums of 3 triangle numbers</li> </ul> <p>You probably also know a little bit about summation series, but if not then here’s a reminder.</p> <h4 id="sigma-notation">Sigma Notation</h4> <p> The symbol \( \Sigma \) (capital sigma) is a Greek letter, which in maths is used to represent a sum. Rather than writing \(1 + 2 + 3 + 4 + 5 + 6\), we'd write this: </p> \[\sum_{i = 1}^6 {i}\] <p> Each part of this means something. The Greek capital sigma means we are adding the terms together. The letter i is what's called a dummy variable or dummy index. It's a variable because it changes. It's a dummy variable because it's not really important what letter we used, we could have called it j or k or x or this emoji 🐱, and it wouldn't have made any difference. The lower 1 means that i starts at 1, and goes all the way up until 6 (since that's the number at the top) and all of those are added together. </p> <p>Here’s another one:</p> \[25 + 16 + 9 + 4 + 1 + 0 + 1 + 4 + 9 + 16 + 25 = \sum_{x =-5}^5 {x^2}\] <p> If you can understand this one then you've basically clocked onto sigma notation. The \(x\) is a dummy index, which starts at -5, goes up to 5, and the \(x^2\) tells us that we add the squares of \(x\) together. </p> <p>As a quick exercise, how would you write these three sums in Sigma notation?</p> <ol> <li> \(1 - 1 + 1 - 1 + 1 - 1 + 1\) </li> <li> \(1 - 2 + 3 - 4 + 5 - 6 + 7 - 8 + 9 - 10\) </li> <li> \(1 + (1/2) + (1/4) + (1/8) + (1/16) + (1/32) + (1/64) + (1/128) + ... \) forever </li> <li> \(1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 \) </li> </ol> <p>First you need to find a formula for the general term of the sequence of summands (a summand is just a thing you’re adding up). Then it’s just a case of getting the notation correct. The answers are below.</p> <p><button onclick="doSomething(content1, 'showHide1')"> SHOW </button></p> <p id="showHide1"> </p> <ol> <li> \(\sum_{n = 1}^7 {(-1)^{n - 1}}\)</li> <li> \(\sum_{n = 1}^{10} {n \times (-1)^{n - 1}}\)</li> <li> \(\sum_{n = 1}^\infty {(1/2)^{n-1}}\)</li> <li> \(\sum_{n = 1}^8 {n}\)</li> </ol> <p>The third one is a bit more difficult. The infinity means that you keep adding terms forever and never stop. Surely this can never produce an answer?! Actually, these infinite sums can make sense and are extremely useful, though they are a bit tricky. Mathematicians spent a decent amount of time between the 16th and 18th centuary worrying about how to make sense of these infinite sums, and even today there are plenty of problems that are not totally understood, to do with infinite sums similar to these ones. There are basically two ways to deal with an infinite sum like this. The first is to worry really hard about it, spend a lot of time reading some extremely difficult textbooks, and rigorously prove that dealing with infinity isn’t really so bad in 99% of cases, and is a complete nightmare the other 1% of the time. The second way is to assume that infinite sums always produce an answer, figure out what that answer is, and worry about the consequences afterwards. Let’s go with the second way; BUT keep of track of what assumptions we’re making. Then, if we run into some sort of crazyness, like finding out that 0 = 1 or something, we can look at our assumptions and decide where it probably went wrong.</p> <h4 id="dealing-with-infinity">Dealing with Infinity</h4> <p>Let’s start off with a bunch of case studies in infinity:</p> <ol> <li> </li> </ol> \[\sum_{p = 1} ^\infty 1\] <p>First, expand out the sigma notation to see what it’s really saying… start with a dummy index of p at 1, and add 1, then change p to 2, but still add 1, then change p to 3, and add 1 again… so it’s just this:</p> \[1 + 1 + 1 + 1 + 1 + ...\] <p>You can probably guess right now that something is going to go wrong, because for sure this sum shouldn’t produce a finite answer. But let’s try anyway. ASSUME that the sum above comes to a finite answer. We can then give that answer a name - call it S. So:</p> \[S = \sum_{i=1}^\infty {1} = 1 + 1 + 1 + 1 + 1 + ...\] <p>Adding 1 to both sides:</p> \[S + 1 = 1 + \sum_{i=1}^\infty {1} = 1 + (1 + 1 + 1 + 1 + ...) = 1 + 1 + 1 + 1 + ... = S\] <p>Now subtract S from both sides and we get that \(0 = 1\). This is obviously wrong, and so somewhere we've made an incorrect assumption. Where did we assume anything? There were two places - firstly we assumed that the sum S existed, and came to a finite answer. The second assumption, which is more subtle, was when we added 1 to both sides of the equation, and then removed the brackets. Removing the brackets is something you can always do normally (for example, \(1 + (4 + 5) = (1 + 4) + 5 = 1 + 4 + 5\)); but it might not be ok for infinite sums. However, you'll just have to trust me that given an infinite sum, rearranging and ignoring the brackets (a property called <em>associativity</em>) is fine - the error was assuming that the sum existed in the first place. You can kind of tell that anyway - obviously \(1 + 1 + 1 + 1 + ...\) just does not exist. </p> <ol> <li>For any fixed value of x, consider:</li> </ol> \[\sum_{p = 1} ^\infty x^p\] <h4> An aside - people also care about multiplication </h4> <p><button onclick="doSomething(content2, 'showHide2')"> SHOW </button></p> <p> Now that you know how to add together infinitely many numbers, using a compact notation, let's have a quick look at how to multiply together infinitely many numbers. Just as Greek capital sigma is a sum, Greek capital pi is a product (multiplication), and it looks like this: \( \Pi \). (Pi has nothing to do with the number 3.141592... in this case.) So \((1/1) \times (1/3) \times (1/5) \times (1/7)\) is \(\prod_{q = 1}^4 (\frac{1}{2q - 1}) = 1/105\). I'm pretty sure you get it already but here are a bunch of exercises just to check you understand what's going on: </p> <p id="showHide2"> When \(a \ne 0\), there are two solutions to \(ax^2 + bx + c = 0\) and they are $$x = {-b \pm \sqrt{b^2-4ac} \over 2a}.$$ </p> <h4 id="back-to-partition-numbers">Back to Partition Numbers</h4> <p>All this stuff with infinite series might be slightly interesting, but it doesn’t really seem to have much to do with partition numbers, which was the original point. However, here’s a neat trick which links the two things together really nicely. Given a sequence, we can turn it into an infinite sum:</p> \[A(z) = \sum_{n=1}^\infty a_nz^n = a_1 + a_1z + a_2z^2 + a_3z^3 + ...\] <p>(This is called the generating function, or z-transform, of the sequence - and it’s used a lot, including in the real world! The z-tranform is used in my job to relate discrete digital signals to continuous idealisations, where it’s possible to do useful maths like calculus to come up with differential equations.)</p> <p>The next thing to do is absolutely bat shit crazy and there’s no way anyone other than a genuis would have come up with this idea -</p> \[D(x) = \prod_{n=1}^\infty (1 + x^n) = (1 + x)(1 + x^2)(1 + x^3)(1 + x^4)... = 1 + d_1x^1 + d_2x^2 + d_3x^3 + ...\] \[O(x) = \prod_{n=1}^\infty (\frac{1}{1 - x^{2n-1}}) = (\frac{1}{1 - x})(\frac{1}{1 - x^{3}})(\frac{1}{1 - x^{5}})(\frac{1}{1 - x^{7}})... = 1 + do_1x^1 + o_2x^2 + o_3x^3 + ...\] <p>Why are these things true? For the first one - you have to imagine multiplying out the terms - the coefficient of x^n will come to exactly the number of ways there are of making n from distinct numbers. Here’s a little demonstration just for the coefficient of x^5; but hopefully the general idea is clear. For the second one - we need to use all the other stuff we learnt so far.</p> <p>All this has been interesting - but now this is the super smart bit. get rid of x, x2, x4, x8 leaving 1/(1-x); then get rid of 2^no to leave 1/(1-x^o).</p> <h4 id="summary">Summary</h4> <p>Well done if you made it this far! Even if you didn’t understand everything. Here are the key points again:</p> <ul> <li>partition numbers are</li> </ul> <h4 id="appendix">Appendix</h4> <p>All good questions in maths lead to more follow on questions. We have briefly investigated the generating functions for two of the partition sequences. It makes sense to ask questions about the others.</p> \[P(z) = \prod_{n=1}^\infty (\frac{1}{1 - x^n})\] <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/latest.js?config=TeX-MML-AM_CHTML" async=""></script> <script>
+  let content1 = document.getElementById("showHide1").innerHTML;
+  console.log(content1);
+  let content2 = document.getElementById("showHide2").innerHTML;
+  console.log(content2);
+
+  function doSomething(data, id) {
+    console.log("started f");
+    console.log(id);
+    if (document.getElementById(id).innerHTML) {
+        document.getElementById(id).innerHTML = "";
+        console.log("emptying the thing");
+    }
+    else {
+        document.getElementById(id).innerHTML = data;
+        console.log(data);
+        MathJax.Hub.Typeset();
+    }
+  }
+</script> </div> </article> <br> <hr> <br> <h2 class="text-3xl font-semibold mb-4 mt-12">Enjoy Reading This Article?</h2> <p class="mb-2">Here are some more articles you might like to read next:</p> <ul class="list-disc pl-7 my-3 space-y-2 marker:text-[var(--global-theme-color)]"> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2021/rdkit-install/">Installing RDKit from Source</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2021/tensorflow-gpu-setup/">Setting Up TensorFlow with CUDA on Ubuntu</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/ada-cluster/">How to Use the ADA HPC Cluster</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/wget-cheatsheet/">wget Cheatsheet</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/docker-notes/">Docker Notes</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/css-animations/">CSS Animations and Filters</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/lab-books/">My Lab Books</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/genomics-compression-2/">Genomics and Compression: Part 2</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/genomics-compression/">Genomics and Compression</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/bookmarks/">Bookmarks</a> </li> </ul> </div> </div> <footer class="fixed-bottom" role="contentinfo"> <div class="container mt-0"> © Copyright 2026 Will Boulton. </div> </footer> <script>
+  window.alFolio = {
+    compatBootstrap: false
+  };
+</script> <script src="/assets/js/nav-toggle.js?v=141bd79a73ebc0f0b6ea58e440ae79fc"></script> <script defer src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js" integrity="sha256-Nn1q/fx0H7SNLZMQ5Hw5JLaTRZp0yILA/FRexe19VdI=" crossorigin="anonymous"></script> <script defer src="https://cdn.jsdelivr.net/npm/imagesloaded@5.0.0/imagesloaded.pkgd.min.js" integrity="sha256-htrLFfZJ6v5udOG+3kNLINIKh2gvoKqwEhHYfTTMICc=" crossorigin="anonymous"></script> <script defer src="/assets/js/masonry.js?v=e49affc7bd2646f6acdad1dbe02c2359" type="text/javascript"></script> <script defer type="text/javascript" id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script> <script src="/assets/al_math/js/mathjax-setup.js"></script> <script src="/assets/js/tooltips-setup.js?v=fe487e99db6c43751e6e7bdb2d6a0611"></script> <script src="/assets/js/no_defer.js?v=53b1b1a645525975c963ce8bf8bfefcf"></script> <script defer src="/assets/js/common.js?v=87baac90f765f2f3362dcf6aaf312a8a"></script> <script defer src="/assets/js/copy_code.js?v=c8a01c11a92744d44b093fc3bda915df" type="text/javascript"></script> <script defer src="/assets/js/jupyter_new_tab.js?v=896d254890d9b47f0281f63bfccf0dee"></script> <script async src="https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js"></script> <script async src="https://badge.dimensions.ai/badge.js"></script> <script defer src="https://cdn.jsdelivr.net/npm/medium-zoom@1.1.0/dist/medium-zoom.min.js" integrity="sha256-ZgMyDAIYDYGxbcpJcfUnYwNevG/xi9OHKaR/8GK+jWc=" crossorigin="anonymous"></script> <script defer src="/assets/al_img_tools/js/zoom.js"></script> <script defer src="/assets/js/progress-bar.js?v=499464c5c63ced6cf7ad62509f1e2610" type="text/javascript"></script> <script src="https://cdn.jsdelivr.net/npm/vanilla-back-to-top@7.2.1/dist/vanilla-back-to-top.min.js" integrity="sha256-uMJJ3EoTyfRBoTbR+lrfu1uRQ87RZG8AR3cVNuQVeFg=" crossorigin="anonymous"></script> <script>
+    addBackToTop();
+  </script> <script type="module" src="/assets/al_search/js/search/ninja-keys.min.js"></script> <ninja-keys hidebreadcrumbs noautoloadmdicons placeholder="Type to start searching"></ninja-keys> <script src="/assets/al_search/js/search-setup.js"></script> <script>
+// get the ninja-keys element
+const ninja = document.querySelector('ninja-keys');
+
+// add the home and posts menu items
+ninja.data = [{
+    id: "nav-about",
+    title: "about",
+    section: "Navigation",
+    handler: () => {
+      window.location.href = "/";
+    },
+  },{id: "nav-blog",
+          title: "blog",
+          description: "",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/blog/";
+          },
+        },{id: "nav-publications",
+          title: "publications",
+          description: "My publications. See ORCID or Google Scholar - more up to date.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/publications/";
+          },
+        },{id: "nav-projects",
+          title: "projects",
+          description: "Here are a few projects that I&#39;ve worked on from time to time... or more likely are half-finished!",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/projects/";
+          },
+        },{id: "nav-cv",
+          title: "CV",
+          description: "Please get in touch by email if you are interested in my CV.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/cv/";
+          },
+        },{id: "nav-teaching",
+          title: "teaching",
+          description: "Resources for classes and training material.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/teaching/";
+          },
+        },{id: "nav-bookmarks",
+          title: "bookmarks",
+          description: "Books, blogs, and links worth returning to.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/bookmarks/";
+          },
+        },{id: "post-installing-rdkit-from-source",
+        
+          title: "Installing RDKit from Source",
+        
+        description: "How to install RDKit from source in a conda environment.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2021/rdkit-install/";
+          
+        },
+      },{id: "post-setting-up-tensorflow-with-cuda-on-ubuntu",
+        
+          title: "Setting Up TensorFlow with CUDA on Ubuntu",
+        
+        description: "Step-by-step: TensorFlow with GPU support on Ubuntu 20.04.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2021/tensorflow-gpu-setup/";
+          
+        },
+      },{id: "post-how-to-use-the-ada-hpc-cluster",
+        
+          title: "How to Use the ADA HPC Cluster",
+        
+        description: "Guide to using the ADA high-performance computing cluster at UEA.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/ada-cluster/";
+          
+        },
+      },{id: "post-wget-cheatsheet",
+        
+          title: "wget Cheatsheet",
+        
+        description: "Common wget patterns for downloading data in bioinformatics.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/wget-cheatsheet/";
+          
+        },
+      },{id: "post-docker-notes",
+        
+          title: "Docker Notes",
+        
+        description: "Practical notes on using Docker for reproducible scientific computing.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/docker-notes/";
+          
+        },
+      },{id: "post-css-animations-and-filters",
+        
+          title: "CSS Animations and Filters",
+        
+        description: "Experimenting with CSS animations and image filter effects.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/css-animations/";
+          
+        },
+      },{id: "post-my-lab-books",
+        
+          title: "My Lab Books",
+        
+        description: "How I keep computational lab books using Jupyter notebooks.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/lab-books/";
+          
+        },
+      },{id: "post-genomics-and-compression-part-2",
+        
+          title: "Genomics and Compression: Part 2",
+        
+        description: "Genomics compression continued.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/genomics-compression-2/";
+          
+        },
+      },{id: "post-genomics-and-compression",
+        
+          title: "Genomics and Compression",
+        
+        description: "Exploring the relationship between genomic sequences and data compression.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/genomics-compression/";
+          
+        },
+      },{id: "post-bookmarks",
+        
+          title: "Bookmarks",
+        
+        description: "A curated list of links I have found useful.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/bookmarks/";
+          
+        },
+      },{id: "post-the-secret-santa-problem",
+        
+          title: "The Secret Santa Problem",
+        
+        description: "How many ways can n people exchange gifts without anyone drawing themselves?",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/secret-santa/";
+          
+        },
+      },{id: "post-the-ising-model",
+        
+          title: "The Ising Model",
+        
+        description: "The Ising model of ferromagnetism using Monte Carlo simulation.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/ising-model/";
+          
+        },
+      },{id: "post-some-cellular-automata",
+        
+          title: "Some Cellular Automata",
+        
+        description: "Exploring cellular automata: rule 110, Conway&#39;s Game of Life, and beyond.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/cellular-automata/";
+          
+        },
+      },{id: "post-coalgebra-lecture-2",
+        
+          title: "Coalgebra: Lecture 2",
+        
+        description: "Coalgebra lecture notes, part 2.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/coalgebra-2/";
+          
+        },
+      },{id: "post-coalgebra-lecture-1",
+        
+          title: "Coalgebra: Lecture 1",
+        
+        description: "Introduction to coalgebra — the algebraic dual of algebra.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/coalgebra-1/";
+          
+        },
+      },{id: "post-systems-biology-lecture-8-stochastic-gene-expression",
+        
+          title: "Systems Biology: Lecture 8 — Stochastic Gene Expression",
+        
+        description: "Causes and consequences of stochastic gene expression.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-8/";
+          
+        },
+      },{id: "post-systems-biology-lecture-7",
+        
+          title: "Systems Biology: Lecture 7",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 7.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-7/";
+          
+        },
+      },{id: "post-systems-biology-lecture-6",
+        
+          title: "Systems Biology: Lecture 6",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 6.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-6/";
+          
+        },
+      },{id: "post-systems-biology-lecture-5",
+        
+          title: "Systems Biology: Lecture 5",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 5.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-5/";
+          
+        },
+      },{id: "post-systems-biology-lecture-4",
+        
+          title: "Systems Biology: Lecture 4",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 4.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-4/";
+          
+        },
+      },{id: "post-systems-biology-lecture-3",
+        
+          title: "Systems Biology: Lecture 3",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 3.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-3/";
+          
+        },
+      },{id: "post-systems-biology-lecture-2",
+        
+          title: "Systems Biology: Lecture 2",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 2.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-2/";
+          
+        },
+      },{id: "post-systems-biology-lecture-1-gene-networks",
+        
+          title: "Systems Biology: Lecture 1 — Gene Networks",
+        
+        description: "Gene regulatory networks, network motifs, and cellular decision-making.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-1/";
+          
+        },
+      },{id: "post-systems-biology-lecture-0-what-is-systems-biology",
+        
+          title: "Systems Biology: Lecture 0 — What is Systems Biology?",
+        
+        description: "Lecture notes from MIT 8.591J Systems Biology. Overview, gene regulation, toggle switches, and repressilators.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-0/";
+          
+        },
+      },{id: "post-how-i-made-my-original-site",
+        
+          title: "How I Made My Original Site",
+        
+        description: "Notes on building my original blog with Jupyter notebooks and Jinja2.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/how-i-made-this-site/";
+          
+        },
+      },{id: "post-partition-numbers-part-2",
+        
+          title: "Partition Numbers: Part 2",
+        
+        description: "Partition numbers continued — generating functions and Euler&#39;s theorem.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-2/";
+          
+        },
+      },{id: "post-partition-numbers-and-infinite-series-part-2",
+        
+          title: "Partition Numbers and Infinite Series - Part 2",
+        
+        description: "",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-series-2/";
+          
+        },
+      },{id: "post-partition-numbers-and-infinite-series-part-1",
+        
+          title: "Partition Numbers and Infinite Series - Part 1",
+        
+        description: "",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-series-1/";
+          
+        },
+      },{id: "post-partition-numbers-part-1",
+        
+          title: "Partition Numbers: Part 1",
+        
+        description: "Counting the ways to write a number as a sum of positive integers.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-1/";
+          
+        },
+      },{id: "projects-project-1",
+          title: 'project 1',
+          description: "with background image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/1_project/";
+            },},{id: "projects-project-2",
+          title: 'project 2',
+          description: "a project with a background image and giscus comments",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/2_project/";
+            },},{id: "projects-project-3-with-very-long-name",
+          title: 'project 3 with very long name',
+          description: "a project that redirects to another website",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/3_project/";
+            },},{id: "projects-project-4",
+          title: 'project 4',
+          description: "another without an image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/4_project/";
+            },},{id: "projects-project-5",
+          title: 'project 5',
+          description: "a project with a background image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/5_project/";
+            },},{id: "projects-project-6",
+          title: 'project 6',
+          description: "a project with no image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/6_project/";
+            },},{id: "projects-project-7",
+          title: 'project 7',
+          description: "with background image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/7_project/";
+            },},{id: "projects-project-8",
+          title: 'project 8',
+          description: "an other project with a background image and giscus comments",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/8_project/";
+            },},{id: "projects-project-9",
+          title: 'project 9',
+          description: "another project with an image 🎉",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/9_project/";
+            },},{id: "teachings-applied-statistics",
+          title: 'Applied Statistics',
+          description: "This is a UEA masters&#39; course on introductory applied statistics, for data scientists, social scientists, and anyone who needs an introduction into statistics for applied sciences.",
+          section: "Teachings",handler: () => {
+              window.location.href = "/teachings/applied-statistics/";
+            },},{id: "teachings-metagenomics-and-metabolomics",
+          title: 'Metagenomics and Metabolomics',
+          description: "This course introduces the principles and practice of integrated metagenomics and metabolomics analysis, using a real-world dataset as a case study. We ran this course as part of a larger course in the GIBA network.",
+          section: "Teachings",handler: () => {
+              window.location.href = "/teachings/metagenomics-and-metabolomics/";
+            },},{
+        id: 'social-cv',
+        title: 'CV',
+        section: 'Socials',
+        handler: () => {
+          window.open("/assets/pdf/cv.pdf", "_blank");
+        },
+      },{
+        id: 'social-email',
+        title: 'email',
+        section: 'Socials',
+        handler: () => {
+          window.open("mailto:%77%62%6F%75%6C%74%6F%6E%31%32@%67%6D%61%69%6C.%63%6F%6D", "_blank");
+        },
+      },{
+        id: 'social-orcid',
+        title: 'ORCID',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://orcid.org/0000-0002-8258-4673", "_blank");
+        },
+      },{
+        id: 'social-rss',
+        title: 'RSS Feed',
+        section: 'Socials',
+        handler: () => {
+          window.open("/feed.xml", "_blank");
+        },
+      },{
+        id: 'social-scholar',
+        title: 'Google Scholar',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://scholar.google.com/citations?user=7m7OpkoAAAAJ&hl=en", "_blank");
+        },
+      },{
+        id: 'social-github',
+        title: 'GitHub',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://github.com/willboulton", "_blank");
+        },
+      },{
+        id: 'social-linkedin',
+        title: 'LinkedIn',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://www.linkedin.com/in/will-boulton-047738229", "_blank");
+        },
+      },{
+      id: 'light-theme',
+      title: 'Change theme to light',
+      description: 'Change the theme of the site to Light',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("light");
+      },
+    },
+    {
+      id: 'dark-theme',
+      title: 'Change theme to dark',
+      description: 'Change the theme of the site to Dark',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("dark");
+      },
+    },
+    {
+      id: 'system-theme',
+      title: 'Use system default theme',
+      description: 'Change the theme of the site to System Default',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("system");
+      },
+    },];
+
+</script> <script src="/assets/al_search/js/shortcut-key.js"></script> </body> </html>

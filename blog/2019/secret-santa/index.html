@@ -1,0 +1,623 @@
+<!DOCTYPE html> <html lang="en"> <head> <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"> <meta charset="utf-8"> <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"> <meta http-equiv="X-UA-Compatible" content="IE=edge"> <title> The Secret Santa Problem | Will Boulton </title> <meta name="author" content="Will Boulton"> <meta name="description" content="How many ways can n people exchange gifts without anyone drawing themselves?"> <meta name="keywords" content="bioinformatics, metagenomics, algal genetics, computational biology, phylogenetics, microbial ecology, numerical ecology, mathematics and statistics, Python, Bash, C++, R, Linux, HPC, Nextflow, Snakemake"> <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; font-src 'self' data: https:; media-src 'self' https:; frame-src 'self' https:; connect-src 'self' https:;"> <style>
+  :root {
+    --max-content-width: 930px;
+  }
+</style> <link rel="stylesheet" href="/assets/css/tailwind.css?v=50c64c15cbb9fd1ce6056fdb8bcb4b62"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css" integrity="sha256-MVopmdyC2tYTiJ8wlktf0uh0v4NgT+vNdyVFepi7Q0c=" crossorigin="anonymous"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/academicons@1.9.5/css/academicons.min.css" integrity="sha256-SzrCOBJbGVFMahewkgjwnApaV2+av1DwMAA+/QGLyZw=" crossorigin="anonymous"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/scholar-icons@1.0.3/css/scholar-icons.css" integrity="sha256-VY3hHVj/hNX3fYG6wtbA6TcKJQl7+FthzGSyIB64klY=" crossorigin="anonymous"> <link defer rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:100,300,400,500,700|Material+Icons&amp;display=swap"> <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-github.css?v=591dab5a4e56573bf4ef7fd332894c99" media="" id="highlight_theme_light"> <link rel="shortcut icon" href="/assets/img/favicon.svg?v=b9938bb1e09f357c831089711e23be8d"> <link rel="stylesheet" href="/assets/css/main.css?v=e272beb2a356f3d9abedbe97e457f5c2"> <link rel="canonical" href="https://willboulton.github.io/blog/2019/secret-santa/"> <script src="/assets/js/theme.js?v=7af685e2ba20b37fef545c97b8064050"></script> <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-native.css?v=5847e5ed4a4568527aa6cfab446049ca" media="none" id="highlight_theme_dark"> <script>
+    initTheme();
+  </script> </head> <body class="fixed-top-nav "> <header> <nav id="navbar" class="navbar navbar-light navbar-expand-sm fixed-top" role="navigation"> <div class="container"> <a class="navbar-brand title font-weight-lighter" href="/"> <span class="font-weight-bold">Will</span> Boulton </a> <button class="navbar-toggler collapsed navbar-toggler-main" type="button" data-nav-toggle="navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation"> <span class="sr-only">Toggle navigation</span> <span class="icon-bar top-bar"></span> <span class="icon-bar middle-bar"></span> <span class="icon-bar bottom-bar"></span> </button> <div class="collapse navbar-collapse navbar-collapse-main" id="navbarNav"> <ul class="navbar-nav navbar-menu-list flex-nowrap"> <li class="nav-item "> <a class="nav-link" href="/">about </a> </li> <li class="nav-item active"> <a class="nav-link" href="/blog/">blog </a> </li> <li class="nav-item "> <a class="nav-link" href="/publications/">publications </a> </li> <li class="nav-item "> <a class="nav-link" href="/projects/">projects </a> </li> <li class="nav-item "> <a class="nav-link" href="/cv/">CV </a> </li> <li class="nav-item "> <a class="nav-link" href="/teaching/">teaching </a> </li> <li class="nav-item "> <a class="nav-link" href="/bookmarks/">bookmarks </a> </li> <li class="nav-item"> <button id="search-toggle" type="button" title="Search" aria-label="Open search"> <span class="nav-link">ctrl k <i class="fa-solid fa-magnifying-glass"></i></span> </button> </li> <li class="toggle-container"> <button id="light-toggle" type="button" title="Change theme" aria-label="Change color theme"> <i class="fa-half-sun-moon" id="light-toggle-system"></i> <i class="fa-solid fa-moon" id="light-toggle-dark"></i> <i class="fa-solid fa-sun" id="light-toggle-light"></i> </button> </li> </ul> </div> </div> </nav> <progress id="progress" value="0"> <div class="progress-container"> <span class="progress-bar"></span> </div> </progress> </header> <div class="container mt-5" role="main"> <div class="post"> <header class="post-header"> <h1 class="post-title">The Secret Santa Problem</h1> <p class="post-meta"> Created on December 01, 2019 </p> <p class="post-tags"> <a href="/blog/2019"> <i class="fa-solid fa-calendar fa-sm"></i> 2019 </a>   ·   <a href="/blog/tag/maths"> <i class="fa-solid fa-hashtag fa-sm"></i> maths</a>   <a href="/blog/tag/probability"> <i class="fa-solid fa-hashtag fa-sm"></i> probability</a>   <a href="/blog/tag/combinatorics"> <i class="fa-solid fa-hashtag fa-sm"></i> combinatorics</a> </p> </header> <article class="post-content"> <div id="markdown-content"> <h1 id="secret-santa-problem">Secret Santa Problem</h1> <h3 id="21-sept-2019">21 Sept. 2019</h3> <p>In the UK, around Christmas time, lots of schools and offices play a game called “Secret Santa”. In this game, each person writes their name on a piece of paper, and puts that piece of paper into a hat. Then, everyone in the office/ class will draw a name from the hat (without replacing it), and will buy that person a Christmas present. Say there are $n$ people in the office, what is the chance there being some three people who form a “triangle” i.e. person 1 ends up buying for person 2, person 2 buys a present for person 3, and person 3 for person 1? More generally, what is the chance of a $k$-cycle being formed for any $k$? (A $k$-cycle means a “circle” of $k$ people, each buying a present for the next and the last person buying a present for the first, e.g. a 2-cycle would be when person A and person B (unknowingly) get allocated each other and are just swapping gifts, and a 1-cycle would be a personing getting allocated themselves, and then (sadly) buying their own gift. Of course, $k$ must be an integer greater than 0 and less than or equal to $n$.) If you use an online Secret Santa pairing generator then this the algorithm it uses should make sure to avoid the kind of situation where anyone has to buy themselves a gift.</p> <p>This question was asked by someone in my office, and it is surprisingly difficult to answer! In fact, this question is an extension to the <em>Bernoulli Letter problem</em>, which is a fairly well-known puzzle, where a clumsy office clerk has randomly put all the letters on his desk into the named envelopes at random - and now wants to know the probability that none of the letters will get to the correct person.</p> <h3 id="problem-statement"><strong>Problem Statement</strong></h3> <p>There are $n$ people, labelled $a_1, … a_n$. From basic combinatorics, we know that there are $n!$ permutations of these $n$ people (a <em>permutation</em> is just an assignment from this set $[n] ={ a_1, …, a_n }$ to itself, such that no two elements are assigned the same target element; this kind of assignment is called <em>bijective</em>).</p> <p>We can write any permutation $\pi$ using <em>disjoint cycle notation</em>, which I am giving three examples of here, for permutations on the set $[5]$, the set of 5 elements ${1,2,3,4,5}$:</p> <ul> <li> <p>$\pi = (1 2 3 4 5)$, this assigns 1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 1 (wraps around)</p> </li> <li> <p>$\pi = (1)(2)(3)(4)(5)$, this assigns 1 to 1, 2 to 2, 3 to 3, 4 to 4, 5 to 5 (each element assigned to itself)</p> </li> <li> <p>$\pi = (1 3)(2 4 5)$, this assigns 1 to 3 and 3 to 1, 2 to 4, 4 to 5 and 5 to 2</p> </li> </ul> <p>A couple of obvious points:</p> <ul> <li> <p>every permutation can be written using this disjoint cycle notation, and apart from the order of the cycles, each permutation can only be represented in one way.</p> </li> <li> <p>$k$-cycles in the disjoint cycle notation are exactly what we mean by $k$-cycles of the permutation, i.e. in the third example above, $(1 3)$ is a 2-cycle where 1 maps to 3 and 3 maps to 1, $(2 4 5)$ is a 3-cycle where 2 maps to 4, 4 maps to 5, and 5 maps back to 2.</p> </li> </ul> <p>So we can state the Secret Santa problem more precisely:</p> <p><strong>given a randomly chosen permutation $\pi$ (chosen uniformly at random from the $n!$ available options) what is the probability that $\pi$ contains a $k$-cycle when written in disjoint cycle notation?</strong></p> <h3 id="simulations"><strong>Simulations</strong></h3> <p>If we notice a trick then we can find a recursive way to solve this problem exactly, and it also helps us simulate this problem. The trick is this:</p> <ul> <li>if you start off with $n$ elements, and starting with element $1$, assign it element $a_1$ uniformly at random, and then for $a_1$ assign that an element $a_2$ uniformly at random from the remaining $n-1$ elements, and so on, until after some number of steps (say $k$ many steps), $a_k$ is assigned back to $1$, then you will have created a $k$-cycle. The probability of generating a $k$-cycle in this way is $1/n$, i.e. <strong>when you start off with $n$ elements and create a cycle, the cycle length $k$ is equally likely to be any of the $n$ different options from 1 to $n$.</strong> </li> </ul> <p>(Why is this true? We can see that this is true with a simple calculation. A $k$-cycle can appear in this way only if:</p> <ul> <li>Element 1 is assigned any element other than itself - call it $a_1$ (probability $(n-1)/n$ of this happening).</li> <li>Element $a_1$ is assigned $a_2$, which can be any element other than element 1 (it can’t be assigned itself, because $a_1$ was already assigned to element 1. The probability of this happening is $(n-2)/(n-1)$.</li> <li>Element $a_2$ is assigned $a_3$, which can be any element other than element 1 (it can’t be assigned itself, or to $a_1$ because $a_1$ was already assigned to element 1 and $a_2$ was assigned to $a_1$. The probability of this happening is $(n-3)/(n-2)$.</li> <li>… and so on… until we get down to $n-k$ elements. At the $i$th stage in this process, the probability of the process being able to continue is $(n-i+1)/(n-i)$.</li> <li>At the $k$th stage, to get a $k$-cycle, element $a_k$ <em>must</em> get assigned back to 1 (to close the loop). This has a chance of $1/(n-k)$.</li> <li>Each of these stages has been independant, so to get the total probability, we can multiply the probability from each stage. If we do this we get:</li> </ul> \[\frac{n-1}{n} \times \frac{n-2}{n-1} \times \frac{n-3}{n-2} \times ... \times \frac{1}{n-k}\] <p>In this expression, the numerator of each term cancels with the denominator of the next term, leaving just $1/n$, Q.E.D..)</p> <p>This is helpful, because it means that to simulate this problem we don’t have to both creating any permuations and computing their cycle types. Instead, we can use this algorithm;</p> <ol> <li>Start off with $n$, the total number of elements.</li> <li>Pick a number less than or equal to $n$, (call it $k$) uniformly at random. (This represents the first cycle type.)</li> <li>Set $n \rightarrow n - k$ and go back to step 2, until you get to $n = 0$.</li> </ol> <p>The above steps 1 to 3 have generated a cycle type - now just repeat this say a thousand or a million times and look at the distribution of cycle types you end up with.</p> <h3 id="empirical-solution"><strong>Empirical Solution</strong></h3> <p>If you do the simulations, you get a distribution of cycle types that looks like this:</p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">n_people</span> <span class="o">=</span> <span class="mi">40</span>
+<span class="n">occurrences</span> <span class="o">=</span> <span class="nf">simulate_and_count</span><span class="p">(</span><span class="n">n_people</span><span class="p">,</span> <span class="n">N_simulations</span><span class="o">=</span><span class="mi">10000</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">grid</span><span class="p">()</span>
+<span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">arange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_people</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">bar</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">X</span><span class="p">,</span><span class="n">height</span><span class="o">=</span><span class="n">occurrences</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">title</span><span class="p">(</span><span class="sh">"</span><span class="s">Probability that a $k$-cycle exists in a random permutation of 40 elements</span><span class="sh">"</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">xlabel</span><span class="p">(</span><span class="sh">"</span><span class="s">$k$</span><span class="sh">"</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">ylabel</span><span class="p">(</span><span class="sh">"</span><span class="s">Prob(k-cycle)</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Text(0, 0.5, 'Prob(k-cycle)')
+</code></pre></div></div> <p><img src="/assets/img/posts/secret-santa/img_000.png" alt=""></p> <p>It sort of looks like it might be exponentially decreasing, so we could have a guess at the form of the answer, and try fitting a curve of the form $e^{-p}$ to this data ($p$ being the probability of there being a $k$-cycle). This doesn’t work, so the next thing would be to look at a a log-log plot. However, because we are dealing with probabilities, it also makes sense to look at graphs of both $p$ and $1-p$, and it turns out that $1-p$ follows a much more obvious pattern, when graphed on a log-log plot.</p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">plt</span><span class="p">.</span><span class="nf">scatter</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">np</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="n">X</span><span class="p">),</span> <span class="n">y</span><span class="o">=</span><span class="n">np</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="o">*</span><span class="n">np</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="n">occurrences</span><span class="p">)))</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">plot</span><span class="p">(</span><span class="n">np</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="n">X</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="o">*</span><span class="n">np</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="n">X</span><span class="p">),</span> <span class="n">color</span> <span class="o">=</span> <span class="sh">"</span><span class="s">green</span><span class="sh">"</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">grid</span><span class="p">()</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">xlabel</span><span class="p">(</span><span class="sh">"</span><span class="s">$\log(k)$</span><span class="sh">"</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">ylabel</span><span class="p">(</span><span class="sh">"</span><span class="s">$\log(1-p)$</span><span class="sh">"</span><span class="p">)</span>
+<span class="n">plt</span><span class="p">.</span><span class="nf">title</span><span class="p">(</span><span class="sh">"</span><span class="s">log-log plot of $k$ against $1-p$ i.e. Prob(No k-cycle) - set size = 40</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div> <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Text(0.5, 1.0, 'log-log plot of $k$ against $1-p$ i.e. Prob(No k-cycle) - set size = 40')
+</code></pre></div></div> <p><img src="/assets/img/posts/secret-santa/img_001.png" alt=""></p> <p>A nice straight line with gradient of -1! This means we can expect the final answer to look like $1 - e^{-1/x}$. This kind of analysis would be good enough for a physicist or engineer, but if you are thinking like a mathematician then you will want to have better proof that this hypothesis is correct.</p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">plot_results</span><span class="p">():</span>
+    <span class="n">n_people</span> <span class="o">=</span> <span class="mi">40</span>
+    <span class="n">occurrences</span> <span class="o">=</span> <span class="nf">simulate_and_count</span><span class="p">(</span><span class="n">n_people</span><span class="p">)</span>
+    <span class="n">plt</span><span class="p">.</span><span class="nf">grid</span><span class="p">()</span>
+    <span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">arange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_people</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">plt</span><span class="p">.</span><span class="nf">bar</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">X</span><span class="p">,</span><span class="n">height</span><span class="o">=</span><span class="n">occurrences</span><span class="p">)</span>
+    <span class="n">plt</span><span class="p">.</span><span class="nf">plot</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span>  <span class="n">np</span><span class="p">.</span><span class="nf">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span><span class="o">/</span><span class="n">X</span><span class="p">),</span> <span class="n">color</span><span class="o">=</span><span class="sh">'</span><span class="s">g</span><span class="sh">'</span><span class="p">)</span>
+
+<span class="nf">plot_results</span><span class="p">()</span>
+</code></pre></div></div> <p><img src="/assets/img/posts/secret-santa/img_002.png" alt=""></p> <h3 id="mathematical-solution"><strong>Mathematical Solution</strong></h3> <p>To look for a mathematical solution to this problem, the first thing to do is invent some notation. Let’s write $p_k(n)$ for the probability that a randomly chosen permutation of $n$ elements contains a $k$-cycle. Earlier we had been calling this value $p$, but we need more notation than this because this probability will depend on $k$, the cycle length of interest, as well as on $n$, the total number of elements. We know from the trick we spotted earlier that when we generate a permutation, we remove some number of elements in the first cycle (call that amount $i$), which with equal likelihood will be one of 1, 2, 3, … up to $n$. So we can write down a recursive equation for $p_k(n)$:</p> \[p_k(n) = \frac{1}{n} + \frac{1}{n} \sum_{i=1, i \neq n-k}^{n} p_k(n-i)\] <p>Where does equation this come from? It is just the statement of our trick, written mathematically. The probability of generating a permutation with a $k$-cycle is the sum of two factors:</p> <ul> <li>There is a $1/n$ chance that the first cycle generated (which we are indexing with $i$) is a $k$-cycle.</li> <li>Otherwise, for any $i \neq k$, an $i$ cycle has been generated (with probability $1/n$) and there are $n-i$ remaining elements, from which we still need to create a $k$-cycle. The chance of generating a $k$-cycle from the remaining $n-i$ elements is by definition $p_k(n-i)$.</li> </ul> <p>Now we can just do some standard algebraic trickery to turn this recursive equation into nice formula. Replacing n with n-1 in the equation above, we get:</p> \[p_k(n-1) = \frac{1}{n-1} (1 + \sum_{i=1, i\neq n-1-k}^{n-1} p_k(n-1-i))\] <p>This is exactly the same equation as before, but with $n$ replaced with $n-1$. However, if we clear the denominators in these equations and subtract one equation from the other, we can get the horrible summations to disappear, leaving only:</p> \[np_k(n) - (n-1)p_k(n-1) = p_k(n-1-k) - p_k(n-k) + p_k(n-1)\] <p>This can be further simplified to</p> \[n(p_k(n) - p_k(n-1)) = p_k(n-1-k) - p_k(n-k),\] <p>which looks much nicer.</p> <p>Let’s call $\delta_k(n) = p_k(n) - p_k(n-1)$ for the difference between two consecutive terms. Then, after simplifying,</p> \[\delta(n) = \frac{-1}{n}\delta(n-k)\] <p>Furthermore, if we think about the initial conditions, then we can see that $p_k(t) = 0$ for $t&lt;k$ and $p_k(k) = 1/k$. (Why? Because you can’t get a $k$-cycle if you start off with fewer than $k$ elements, and when you have exactly $k$ elements then the chance of a $k$-cycle is exactly $1/n$. So we can completely solve this equation for the deltas. We get that:</p> \[\delta_k(rk) = \frac{1}{r!} (-1/k)^r\] <p>for integer $r$, and $\delta_k(n)$ is 0 whenever $n$ is not a multiple of $k$.</p> <p>Remember that we are defining $\delta_k$ as the difference $p_k(n) - p_k(n-1)$, so if we sum all the deltas we recover $p_k(n)$. Thus,</p> \[p_k(n) = \sum_{i\leq n/k}\frac{1}{i!}(-1/k)^i\] <p>This is just the first few terms in the series expansion of $1 - e^{-1/k}$ (remember that $e^x = 1 + x + \frac{x^2}{2!} + \frac{x^3}{3!} + …$).</p> <p>In full:</p> \[p_k(n) = \frac{1}{1!}(1/k)^1 - \frac{1}{2!}(1/k)^2 + \frac{1}{3!}(1/k)^3 - \frac{1}{4!}(1/k)^4 + ... \approx 1 - e^{-1/k}\] <h3 id="follow-up-questions"><strong>Follow-up questions</strong></h3> <p>There are a few obvious questions we can ask:</p> <ul> <li> <p>What is the probability that a randomly chosen person will be in a $k$-cycle?</p> </li> <li> <p>What is the expected number of $k$ cycles?</p> </li> <li> <p>How do all these things behave for large $n$?</p> </li> </ul> <p>I’ll leave these for you to think about because these are all quite easy to answer, especially once you understand the problem we’ve just seen.</p> <p>There’s a different way to solve this question (which I didn’t come up with) that uses the inclusion-exclusion principle! This is clever and is a more straightforward counting method, and doesn’t bother messing around with all these probabilities.</p> <p><strong>That’s it! I hope you have found this interesting. Merry Xmas!</strong></p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">numpy</span> <span class="k">as</span> <span class="n">np</span>
+<span class="kn">import</span> <span class="n">matplotlib.pyplot</span> <span class="k">as</span> <span class="n">plt</span>
+<span class="kn">import</span> <span class="n">profile</span>
+<span class="kn">import</span> <span class="n">seaborn</span> <span class="k">as</span> <span class="n">sns</span>
+
+<span class="n">np</span><span class="p">.</span><span class="n">random</span><span class="p">.</span><span class="nf">seed</span><span class="p">(</span><span class="mi">1234321</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">brute_force_simulator</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+    <span class="sh">"""</span><span class="s">
+    First creates a random permutation and then calculates the cycle types by looking through permutations. 
+    </span><span class="sh">"""</span>
+    
+    <span class="c1">#list of cycle types seen so far
+</span>    <span class="n">occurrences</span> <span class="o">=</span> <span class="p">[]</span>
+    
+    <span class="c1">#use numpy to shuffle a permutation from 0 to n-1
+</span>    <span class="n">people_permutation</span> <span class="o">=</span> <span class="nf">list</span><span class="p">(</span><span class="nf">range</span><span class="p">(</span><span class="n">n</span><span class="p">))</span>
+    <span class="n">np</span><span class="p">.</span><span class="n">random</span><span class="p">.</span><span class="nf">shuffle</span><span class="p">(</span><span class="n">people_permutation</span><span class="p">)</span>
+    
+    <span class="c1">#now compute the cycle type of the permutation
+</span>    <span class="n">first_valid</span><span class="p">,</span> <span class="n">cycle_type</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span>
+    <span class="n">current_index</span> <span class="o">=</span> <span class="n">first_valid</span>
+    <span class="nf">while</span><span class="p">(</span><span class="n">first_valid</span> <span class="o">&lt;</span> <span class="n">n</span><span class="p">):</span>
+        <span class="n">next_index</span> <span class="o">=</span> <span class="n">people_permutation</span><span class="p">[</span><span class="n">current_index</span><span class="p">]</span>
+        <span class="n">people_permutation</span><span class="p">[</span><span class="n">current_index</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span> <span class="c1">#-1 means done
+</span>        
+        
+        <span class="k">if</span> <span class="n">people_permutation</span><span class="p">[</span><span class="n">next_index</span><span class="p">]</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span> <span class="c1">#now completely reset and append to seen cycle types
+</span>            <span class="n">occurrences</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="n">cycle_type</span><span class="p">)</span>
+            
+            <span class="n">first_valid</span><span class="p">,</span> <span class="n">cycle_type</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span>
+            <span class="nf">while</span><span class="p">(</span><span class="n">people_permutation</span><span class="p">[</span><span class="n">first_valid</span><span class="p">]</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">):</span>
+                <span class="n">first_valid</span> <span class="o">+=</span><span class="mi">1</span>
+                <span class="k">if</span> <span class="n">first_valid</span> <span class="o">==</span> <span class="n">n</span><span class="p">:</span>
+                    <span class="k">break</span>
+            
+            <span class="n">current_index</span> <span class="o">=</span> <span class="n">first_valid</span>
+        
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">cycle_type</span> <span class="o">+=</span><span class="mi">1</span>
+            <span class="n">current_index</span> <span class="o">=</span> <span class="n">next_index</span>
+                      
+    <span class="k">return</span> <span class="n">np</span><span class="p">.</span><span class="nf">unique</span><span class="p">(</span><span class="n">occurrences</span><span class="p">)</span>
+    
+    
+
+<span class="k">def</span> <span class="nf">create_random_cycle_type</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+    <span class="sh">"""</span><span class="s">
+    Use the quick method to create cycle types
+    </span><span class="sh">"""</span>
+    <span class="n">cycle_type</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">zeros</span><span class="p">(</span><span class="n">n</span><span class="o">+</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">total_elements_left</span> <span class="o">=</span> <span class="n">n</span>
+    
+    
+    <span class="nf">while</span><span class="p">(</span><span class="n">total_elements_left</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">):</span>
+        
+        <span class="c1">#each cycle type length is equally likely to be generated so just pick one at random
+</span>        <span class="n">remove</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="n">random</span><span class="p">.</span><span class="nf">randint</span><span class="p">(</span><span class="n">total_elements_left</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="n">cycle_type</span><span class="p">[</span><span class="n">remove</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
+        <span class="n">total_elements_left</span> <span class="o">-=</span> <span class="n">remove</span>
+        
+    <span class="c1">#remove duplicates
+</span>    <span class="k">return</span> <span class="p">[</span><span class="n">ind</span> <span class="k">for</span> <span class="n">ind</span><span class="p">,</span><span class="n">x</span> <span class="ow">in</span> <span class="nf">enumerate</span><span class="p">(</span><span class="n">cycle_type</span><span class="p">)</span> <span class="k">if</span> <span class="n">x</span><span class="p">]</span>
+
+
+<span class="k">def</span> <span class="nf">simulate_and_count</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">N_simulations</span><span class="o">=</span><span class="mi">10</span><span class="o">**</span><span class="mi">3</span><span class="p">,</span> <span class="n">simulator</span><span class="o">=</span><span class="n">create_random_cycle_type</span><span class="p">):</span>
+    <span class="sh">"""</span><span class="s">
+    Runs the simulator a number of times and keeps track of how many times each cycle type appeared
+    in the generated permutation. 
+    </span><span class="sh">"""</span>
+    <span class="n">occurrences</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+    
+    <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="n">N_simulations</span><span class="p">):</span>
+        <span class="n">cycle_type</span> <span class="o">=</span> <span class="nf">simulator</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cycle_type</span><span class="p">:</span>
+            <span class="n">occurrences</span><span class="p">[</span><span class="n">c</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="mf">1.0</span>
+            
+    <span class="k">return</span> <span class="n">occurrences</span><span class="o">/</span><span class="n">N_simulations</span>
+
+
+</code></pre></div></div> </div> </article> <br> <hr> <br> <h2 class="text-3xl font-semibold mb-4 mt-12">Enjoy Reading This Article?</h2> <p class="mb-2">Here are some more articles you might like to read next:</p> <ul class="list-disc pl-7 my-3 space-y-2 marker:text-[var(--global-theme-color)]"> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2021/rdkit-install/">Installing RDKit from Source</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2021/tensorflow-gpu-setup/">Setting Up TensorFlow with CUDA on Ubuntu</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/ada-cluster/">How to Use the ADA HPC Cluster</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/wget-cheatsheet/">wget Cheatsheet</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/docker-notes/">Docker Notes</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/css-animations/">CSS Animations and Filters</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/lab-books/">My Lab Books</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/genomics-compression-2/">Genomics and Compression: Part 2</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/genomics-compression/">Genomics and Compression</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2020/bookmarks/">Bookmarks</a> </li> </ul> </div> </div> <footer class="fixed-bottom" role="contentinfo"> <div class="container mt-0"> © Copyright 2026 Will Boulton. </div> </footer> <script>
+  window.alFolio = {
+    compatBootstrap: false
+  };
+</script> <script src="/assets/js/nav-toggle.js?v=141bd79a73ebc0f0b6ea58e440ae79fc"></script> <script defer src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js" integrity="sha256-Nn1q/fx0H7SNLZMQ5Hw5JLaTRZp0yILA/FRexe19VdI=" crossorigin="anonymous"></script> <script defer src="https://cdn.jsdelivr.net/npm/imagesloaded@5.0.0/imagesloaded.pkgd.min.js" integrity="sha256-htrLFfZJ6v5udOG+3kNLINIKh2gvoKqwEhHYfTTMICc=" crossorigin="anonymous"></script> <script defer src="/assets/js/masonry.js?v=e49affc7bd2646f6acdad1dbe02c2359" type="text/javascript"></script> <script defer type="text/javascript" id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script> <script src="/assets/al_math/js/mathjax-setup.js"></script> <script src="/assets/js/tooltips-setup.js?v=fe487e99db6c43751e6e7bdb2d6a0611"></script> <script src="/assets/js/no_defer.js?v=53b1b1a645525975c963ce8bf8bfefcf"></script> <script defer src="/assets/js/common.js?v=87baac90f765f2f3362dcf6aaf312a8a"></script> <script defer src="/assets/js/copy_code.js?v=c8a01c11a92744d44b093fc3bda915df" type="text/javascript"></script> <script defer src="/assets/js/jupyter_new_tab.js?v=896d254890d9b47f0281f63bfccf0dee"></script> <script async src="https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js"></script> <script async src="https://badge.dimensions.ai/badge.js"></script> <script defer src="https://cdn.jsdelivr.net/npm/medium-zoom@1.1.0/dist/medium-zoom.min.js" integrity="sha256-ZgMyDAIYDYGxbcpJcfUnYwNevG/xi9OHKaR/8GK+jWc=" crossorigin="anonymous"></script> <script defer src="/assets/al_img_tools/js/zoom.js"></script> <script defer src="/assets/js/progress-bar.js?v=499464c5c63ced6cf7ad62509f1e2610" type="text/javascript"></script> <script src="https://cdn.jsdelivr.net/npm/vanilla-back-to-top@7.2.1/dist/vanilla-back-to-top.min.js" integrity="sha256-uMJJ3EoTyfRBoTbR+lrfu1uRQ87RZG8AR3cVNuQVeFg=" crossorigin="anonymous"></script> <script>
+    addBackToTop();
+  </script> <script type="module" src="/assets/al_search/js/search/ninja-keys.min.js"></script> <ninja-keys hidebreadcrumbs noautoloadmdicons placeholder="Type to start searching"></ninja-keys> <script src="/assets/al_search/js/search-setup.js"></script> <script>
+// get the ninja-keys element
+const ninja = document.querySelector('ninja-keys');
+
+// add the home and posts menu items
+ninja.data = [{
+    id: "nav-about",
+    title: "about",
+    section: "Navigation",
+    handler: () => {
+      window.location.href = "/";
+    },
+  },{id: "nav-blog",
+          title: "blog",
+          description: "",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/blog/";
+          },
+        },{id: "nav-publications",
+          title: "publications",
+          description: "My publications. See ORCID or Google Scholar - more up to date.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/publications/";
+          },
+        },{id: "nav-projects",
+          title: "projects",
+          description: "Here are a few projects that I&#39;ve worked on from time to time... or more likely are half-finished!",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/projects/";
+          },
+        },{id: "nav-cv",
+          title: "CV",
+          description: "Please get in touch by email if you are interested in my CV.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/cv/";
+          },
+        },{id: "nav-teaching",
+          title: "teaching",
+          description: "Resources for classes and training material.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/teaching/";
+          },
+        },{id: "nav-bookmarks",
+          title: "bookmarks",
+          description: "Books, blogs, and links worth returning to.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/bookmarks/";
+          },
+        },{id: "post-installing-rdkit-from-source",
+        
+          title: "Installing RDKit from Source",
+        
+        description: "How to install RDKit from source in a conda environment.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2021/rdkit-install/";
+          
+        },
+      },{id: "post-setting-up-tensorflow-with-cuda-on-ubuntu",
+        
+          title: "Setting Up TensorFlow with CUDA on Ubuntu",
+        
+        description: "Step-by-step: TensorFlow with GPU support on Ubuntu 20.04.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2021/tensorflow-gpu-setup/";
+          
+        },
+      },{id: "post-how-to-use-the-ada-hpc-cluster",
+        
+          title: "How to Use the ADA HPC Cluster",
+        
+        description: "Guide to using the ADA high-performance computing cluster at UEA.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/ada-cluster/";
+          
+        },
+      },{id: "post-wget-cheatsheet",
+        
+          title: "wget Cheatsheet",
+        
+        description: "Common wget patterns for downloading data in bioinformatics.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/wget-cheatsheet/";
+          
+        },
+      },{id: "post-docker-notes",
+        
+          title: "Docker Notes",
+        
+        description: "Practical notes on using Docker for reproducible scientific computing.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/docker-notes/";
+          
+        },
+      },{id: "post-css-animations-and-filters",
+        
+          title: "CSS Animations and Filters",
+        
+        description: "Experimenting with CSS animations and image filter effects.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/css-animations/";
+          
+        },
+      },{id: "post-my-lab-books",
+        
+          title: "My Lab Books",
+        
+        description: "How I keep computational lab books using Jupyter notebooks.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/lab-books/";
+          
+        },
+      },{id: "post-genomics-and-compression-part-2",
+        
+          title: "Genomics and Compression: Part 2",
+        
+        description: "Genomics compression continued.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/genomics-compression-2/";
+          
+        },
+      },{id: "post-genomics-and-compression",
+        
+          title: "Genomics and Compression",
+        
+        description: "Exploring the relationship between genomic sequences and data compression.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/genomics-compression/";
+          
+        },
+      },{id: "post-bookmarks",
+        
+          title: "Bookmarks",
+        
+        description: "A curated list of links I have found useful.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2020/bookmarks/";
+          
+        },
+      },{id: "post-the-secret-santa-problem",
+        
+          title: "The Secret Santa Problem",
+        
+        description: "How many ways can n people exchange gifts without anyone drawing themselves?",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/secret-santa/";
+          
+        },
+      },{id: "post-the-ising-model",
+        
+          title: "The Ising Model",
+        
+        description: "The Ising model of ferromagnetism using Monte Carlo simulation.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/ising-model/";
+          
+        },
+      },{id: "post-some-cellular-automata",
+        
+          title: "Some Cellular Automata",
+        
+        description: "Exploring cellular automata: rule 110, Conway&#39;s Game of Life, and beyond.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/cellular-automata/";
+          
+        },
+      },{id: "post-coalgebra-lecture-2",
+        
+          title: "Coalgebra: Lecture 2",
+        
+        description: "Coalgebra lecture notes, part 2.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/coalgebra-2/";
+          
+        },
+      },{id: "post-coalgebra-lecture-1",
+        
+          title: "Coalgebra: Lecture 1",
+        
+        description: "Introduction to coalgebra — the algebraic dual of algebra.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/coalgebra-1/";
+          
+        },
+      },{id: "post-systems-biology-lecture-8-stochastic-gene-expression",
+        
+          title: "Systems Biology: Lecture 8 — Stochastic Gene Expression",
+        
+        description: "Causes and consequences of stochastic gene expression.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-8/";
+          
+        },
+      },{id: "post-systems-biology-lecture-7",
+        
+          title: "Systems Biology: Lecture 7",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 7.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-7/";
+          
+        },
+      },{id: "post-systems-biology-lecture-6",
+        
+          title: "Systems Biology: Lecture 6",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 6.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-6/";
+          
+        },
+      },{id: "post-systems-biology-lecture-5",
+        
+          title: "Systems Biology: Lecture 5",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 5.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-5/";
+          
+        },
+      },{id: "post-systems-biology-lecture-4",
+        
+          title: "Systems Biology: Lecture 4",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 4.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-4/";
+          
+        },
+      },{id: "post-systems-biology-lecture-3",
+        
+          title: "Systems Biology: Lecture 3",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 3.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-3/";
+          
+        },
+      },{id: "post-systems-biology-lecture-2",
+        
+          title: "Systems Biology: Lecture 2",
+        
+        description: "MIT 8.591J Systems Biology lecture notes, part 2.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-2/";
+          
+        },
+      },{id: "post-systems-biology-lecture-1-gene-networks",
+        
+          title: "Systems Biology: Lecture 1 — Gene Networks",
+        
+        description: "Gene regulatory networks, network motifs, and cellular decision-making.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-1/";
+          
+        },
+      },{id: "post-systems-biology-lecture-0-what-is-systems-biology",
+        
+          title: "Systems Biology: Lecture 0 — What is Systems Biology?",
+        
+        description: "Lecture notes from MIT 8.591J Systems Biology. Overview, gene regulation, toggle switches, and repressilators.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2019/systems-biology-0/";
+          
+        },
+      },{id: "post-how-i-made-my-original-site",
+        
+          title: "How I Made My Original Site",
+        
+        description: "Notes on building my original blog with Jupyter notebooks and Jinja2.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/how-i-made-this-site/";
+          
+        },
+      },{id: "post-partition-numbers-part-2",
+        
+          title: "Partition Numbers: Part 2",
+        
+        description: "Partition numbers continued — generating functions and Euler&#39;s theorem.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-2/";
+          
+        },
+      },{id: "post-partition-numbers-and-infinite-series-part-2",
+        
+          title: "Partition Numbers and Infinite Series - Part 2",
+        
+        description: "",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-series-2/";
+          
+        },
+      },{id: "post-partition-numbers-and-infinite-series-part-1",
+        
+          title: "Partition Numbers and Infinite Series - Part 1",
+        
+        description: "",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-series-1/";
+          
+        },
+      },{id: "post-partition-numbers-part-1",
+        
+          title: "Partition Numbers: Part 1",
+        
+        description: "Counting the ways to write a number as a sum of positive integers.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2018/partition-numbers-1/";
+          
+        },
+      },{id: "projects-project-1",
+          title: 'project 1',
+          description: "with background image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/1_project/";
+            },},{id: "projects-project-2",
+          title: 'project 2',
+          description: "a project with a background image and giscus comments",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/2_project/";
+            },},{id: "projects-project-3-with-very-long-name",
+          title: 'project 3 with very long name',
+          description: "a project that redirects to another website",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/3_project/";
+            },},{id: "projects-project-4",
+          title: 'project 4',
+          description: "another without an image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/4_project/";
+            },},{id: "projects-project-5",
+          title: 'project 5',
+          description: "a project with a background image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/5_project/";
+            },},{id: "projects-project-6",
+          title: 'project 6',
+          description: "a project with no image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/6_project/";
+            },},{id: "projects-project-7",
+          title: 'project 7',
+          description: "with background image",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/7_project/";
+            },},{id: "projects-project-8",
+          title: 'project 8',
+          description: "an other project with a background image and giscus comments",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/8_project/";
+            },},{id: "projects-project-9",
+          title: 'project 9',
+          description: "another project with an image 🎉",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/9_project/";
+            },},{id: "teachings-applied-statistics",
+          title: 'Applied Statistics',
+          description: "This is a UEA masters&#39; course on introductory applied statistics, for data scientists, social scientists, and anyone who needs an introduction into statistics for applied sciences.",
+          section: "Teachings",handler: () => {
+              window.location.href = "/teachings/applied-statistics/";
+            },},{id: "teachings-metagenomics-and-metabolomics",
+          title: 'Metagenomics and Metabolomics',
+          description: "This course introduces the principles and practice of integrated metagenomics and metabolomics analysis, using a real-world dataset as a case study. We ran this course as part of a larger course in the GIBA network.",
+          section: "Teachings",handler: () => {
+              window.location.href = "/teachings/metagenomics-and-metabolomics/";
+            },},{
+        id: 'social-cv',
+        title: 'CV',
+        section: 'Socials',
+        handler: () => {
+          window.open("/assets/pdf/cv.pdf", "_blank");
+        },
+      },{
+        id: 'social-email',
+        title: 'email',
+        section: 'Socials',
+        handler: () => {
+          window.open("mailto:%77%62%6F%75%6C%74%6F%6E%31%32@%67%6D%61%69%6C.%63%6F%6D", "_blank");
+        },
+      },{
+        id: 'social-orcid',
+        title: 'ORCID',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://orcid.org/0000-0002-8258-4673", "_blank");
+        },
+      },{
+        id: 'social-rss',
+        title: 'RSS Feed',
+        section: 'Socials',
+        handler: () => {
+          window.open("/feed.xml", "_blank");
+        },
+      },{
+        id: 'social-scholar',
+        title: 'Google Scholar',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://scholar.google.com/citations?user=7m7OpkoAAAAJ&hl=en", "_blank");
+        },
+      },{
+        id: 'social-github',
+        title: 'GitHub',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://github.com/willboulton", "_blank");
+        },
+      },{
+        id: 'social-linkedin',
+        title: 'LinkedIn',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://www.linkedin.com/in/will-boulton-047738229", "_blank");
+        },
+      },{
+      id: 'light-theme',
+      title: 'Change theme to light',
+      description: 'Change the theme of the site to Light',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("light");
+      },
+    },
+    {
+      id: 'dark-theme',
+      title: 'Change theme to dark',
+      description: 'Change the theme of the site to Dark',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("dark");
+      },
+    },
+    {
+      id: 'system-theme',
+      title: 'Use system default theme',
+      description: 'Change the theme of the site to System Default',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("system");
+      },
+    },];
+
+</script> <script src="/assets/al_search/js/shortcut-key.js"></script> </body> </html>
