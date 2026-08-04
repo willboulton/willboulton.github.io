@@ -2,7 +2,7 @@
 layout: page
 title: projects
 permalink: /projects/
-description: A growing collection of your cool projects.
+description: Here are a few projects that I've worked on from time to time... or more likely are half-finished!
 nav: true
 nav_order: 3
 display_categories: [work, fun]

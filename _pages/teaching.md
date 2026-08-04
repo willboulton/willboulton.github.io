@@ -8,8 +8,6 @@ nav_order: 6
 calendar: true
 ---
 
-This page displays a collection of courses with detailed schedules, materials, and resources. You can organize your courses by years, terms, or topics.
-
-{% include calendar.liquid calendar_id='test@gmail.com' timezone='Asia/Shanghai' %}
+Here are a few teaching resources that I've built up over the years - some of these are a bit ad-hoc but I hope can help a few students... some of this is somewhat duplicated within my blog. 
 
 {% include courses.liquid %}

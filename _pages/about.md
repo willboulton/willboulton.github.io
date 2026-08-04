@@ -25,12 +25,9 @@ latest_posts:
   limit: 3
 ---
 
-I'm a bioinformatician working at the intersection of metagenomics, numerical ecology, phylogenetics and Arctic microbiology. My research uses mathematical and statistical approaches to understand
-microbial diversity, evolution, and ecology — from pond water to deep ocean metagenomes.
+I'm a bioinformatician working in metagenomics, numerical ecology, microbiology and phylogenetics. I am interested in applying statistical and computational approaches to understand microbial diversity, evolution and ecology. 
 
-I'm interested in the MOSAIC project and related work on eukaryotic diversity in marine
-systems, as well as developing computational tools for large-scale phylogenetic inference
-and metagenomic analysis.
+During my PhD at the University of East Anglia, I worked on metagenomes from the MOSAIC expedition to explore pro- and eukaryotic diversity in Arctic Ocean, as well as developing computational pipelines for metagenomic analysis. Prior to that, I interned at EMBL-EBI in the Goldman group where I worked on large scale phylogenetic simulations, and tools in SARS-CoV-2 metagenomics. My current postdoc at the Quadram Institute has focussed on soil metagenomics and functional annotation, and recently I have begun working within the FlavourFerm consortium to investigate the effect of fermented foods on the gut microbiome. 
 
-I also have broader interests in maths and theoretical CS: systems biology, category theory,
-machine learning, and algorithm design. Some of these end up as posts on this site.
+My masters' and undergraduate background is in maths, and so I also have broader interests in maths and theoretical CS, systems biology, category theory, and 
+machine learning. Some of these end up as posts on this site. Before my academic life, I worked as a software engineer and mathematical consultant, working on signals processing and predictive maintenance of rotating machines, and optimisation modelling for a transportation consultancy. 
