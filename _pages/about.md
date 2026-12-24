@@ -31,3 +31,5 @@ During my PhD at the University of East Anglia, I worked on metagenomes from the
 
 My masters' and undergraduate background is in maths, and so I also have broader interests in maths and theoretical CS, systems biology, category theory, and 
 machine learning. Some of these end up as posts on this site. Before my academic life, I worked as a software engineer and mathematical consultant, working on signals processing and predictive maintenance of rotating machines, and optimisation modelling for a transportation consultancy. 
+
+I am also learning to identify British trees, and made a small [tree spotting game]({{ '/tree-game/' | relative_url }}) to help.
